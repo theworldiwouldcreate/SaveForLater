@@ -5,6 +5,8 @@ import {
   searchTmdbMulti,
   getShowboxStreams,
   selectStreamsForCache,
+  parseSizeGB,
+  getQualityLabel,
 } from "./showbox.js";
 import { formatStream } from "./formatter.js";
 
@@ -18,7 +20,7 @@ const DEFAULT_COOKIES = [
   {
     id: "world",
     name: "world",
-    color: "#d4a84f",
+    color: "#cfa655",
     formatter: "pawplay",
     uiCookie: "",
     enabled: true,
@@ -84,6 +86,71 @@ async function listCachedForCookie(kv, cookieId) {
   return items;
 }
 
+function filterByTimerAndSize(rawStreams, type, ttlMinutes, settings) {
+  const isShortWindow = ttlMinutes <= 120;
+  const allowShortOrg = isShortWindow && Boolean(settings.allowCompactOrgShort);
+
+  // Drop CAM/junk tags
+  const clean = rawStreams.filter((s) => {
+    if (!s || !s.url) return false;
+    const hay = `${s.name || ""} ${s.title || ""}`.toUpperCase();
+    return !/\b(CAM|HDCAM|TS|TELESYNC|TC|SCR|SCREENER|SAMPLE)\b/.test(hay);
+  });
+
+  // For long timers (> 2h), drop ORG links since ORG expires quickly
+  const pool = isShortWindow
+    ? clean
+    : clean.filter((s) => getQualityLabel(s) !== "ORG");
+
+  const working = pool.length > 0 ? pool : clean;
+
+  if (type === "series") {
+    if (allowShortOrg) {
+      const compactOrgs = working
+        .filter((s) => {
+          if (getQualityLabel(s) !== "ORG") return false;
+          const gb = parseSizeGB(s);
+          return gb !== null && gb > 0 && gb <= 0.5;
+        })
+        .sort((a, b) => (parseSizeGB(a) ?? 999) - (parseSizeGB(b) ?? 999));
+
+      if (compactOrgs.length > 0) {
+        const bestOrg = compactOrgs[0];
+        const orgGB = parseSizeGB(bestOrg);
+        const hlsSizes = working
+          .filter((s) => ["720P", "1080P"].includes(getQualityLabel(s)))
+          .map((s) => parseSizeGB(s))
+          .filter((v) => v !== null);
+        const smallestHlsGB = hlsSizes.length > 0 ? Math.min(...hlsSizes) : null;
+
+        // If ORG is smaller than 720p/1080p HLS, cache ONLY that ORG link to save space
+        if (smallestHlsGB === null || orgGB <= smallestHlsGB) {
+          return [bestOrg];
+        }
+      }
+    }
+
+    const nonOrg = working.filter((s) => getQualityLabel(s) !== "ORG");
+    const picked = selectStreamsForCache(nonOrg.length > 0 ? nonOrg : working, "series", {
+      episodeOrgMaxGB: 0,
+      maxCacheGB: 3,
+    });
+
+    if (settings.prefer1080pSeries && picked.length > 1) {
+      return [...picked].sort((a, b) => {
+        const score = (x) => (getQualityLabel(x) === "1080P" ? 2 : getQualityLabel(x) === "720P" ? 1 : 0);
+        return score(b) - score(a);
+      });
+    }
+    return picked;
+  }
+
+  // Movie selection using your untouched selectStreamsForCache
+  return selectStreamsForCache(working, "movie", {
+    maxCacheGB: isShortWindow ? 5 : 6,
+  }).filter((s) => isShortWindow || getQualityLabel(s) !== "ORG");
+}
+
 async function performCacheFetch(kv, state, payload) {
   const {
     cookieId,
@@ -140,11 +207,7 @@ async function performCacheFetch(kv, state, payload) {
 
   const chosen = Array.isArray(selectedUrls)
     ? rawStreams.filter((s) => selectedUrls.includes(s.url))
-    : selectStreamsForCache(rawStreams, type, {
-        ttlMinutes: mins,
-        allowCompactOrg: state.settings.allowCompactOrgShort,
-        prefer1080pSeries: state.settings.prefer1080pSeries,
-      });
+    : filterByTimerAndSize(rawStreams, type, mins, state.settings);
 
   const now = Date.now();
   const expiresAt = now + mins * 60000;
@@ -223,7 +286,6 @@ export default {
 
     const kv = env.SFL_CACHE;
 
-    // --- Single Dynamic Manifest (active cookie) & Optional Pinned Cookie Manifest ---
     const pinnedManifestMatch = path.match(/^\/c\/([^/]+)\/manifest\.json$/);
     if (path === "/manifest.json" || pinnedManifestMatch) {
       const state = await getAppState(kv);
@@ -360,7 +422,6 @@ export default {
       });
     }
 
-    // --- State, Cookies & Settings ---
     if (path === "/api/state" && request.method === "GET") {
       const state = await getAppState(kv);
       const cached = await listCachedForCookie(kv, state.activeCookieId);
@@ -400,7 +461,6 @@ export default {
       return jsonResponse({ ok: true, settings: state.settings });
     }
 
-    // --- TMDB Endpoints ---
     if (path === "/api/tmdb/trending" && request.method === "GET") {
       const [movies, shows] = await Promise.all([
         getTrendingTmdb("movie", 20),
@@ -439,7 +499,6 @@ export default {
       return jsonResponse({ imdbId: data.imdb_id || `tmdb:${tmdbId}` });
     }
 
-    // --- Cache Endpoints ---
     if (path === "/api/cache/fetch" && request.method === "POST") {
       const body = await request.json();
       const state = await getAppState(kv);
