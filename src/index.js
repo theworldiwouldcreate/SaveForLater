@@ -330,18 +330,47 @@ export default {
         state.cookies[0];
       const resolvedCookieId = cookieObj?.id || targetCookieId;
 
-      const entry = await kv.get(cacheKeyFor(resolvedCookieId, type, decodedId), {
+      let entry = await kv.get(cacheKeyFor(resolvedCookieId, type, decodedId), {
         type: "json",
       });
+
+      // Fallback between tt... and tmdb:... for movies so ID format mismatches still hit cache
+      if (!entry && type === "movie") {
+        try {
+          if (decodedId.startsWith("tt")) {
+            const r = await fetch(
+              `https://api.themoviedb.org/3/find/${encodeURIComponent(decodedId)}?api_key=439c478a771f35c05022f9feabcca01c&external_source=imdb_id`
+            );
+            const d = r.ok ? await r.json() : null;
+            const tmdbNum = d?.movie_results?.[0]?.id;
+            if (tmdbNum) {
+              entry = await kv.get(cacheKeyFor(resolvedCookieId, type, `tmdb:${tmdbNum}`), {
+                type: "json",
+              });
+            }
+          } else if (decodedId.startsWith("tmdb:")) {
+            const tmdbNum = decodedId.split(":")[1];
+            const r = await fetch(
+              `https://api.themoviedb.org/3/movie/${encodeURIComponent(tmdbNum)}/external_ids?api_key=439c478a771f35c05022f9feabcca01c`
+            );
+            const d = r.ok ? await r.json() : null;
+            if (d?.imdb_id) {
+              entry = await kv.get(cacheKeyFor(resolvedCookieId, type, d.imdb_id), {
+                type: "json",
+              });
+            }
+          }
+        } catch {
+          // Ignore fallback lookup errors
+        }
+      }
 
       const streams = [];
       if (entry && entry.expiresAt > now && Array.isArray(entry.links)) {
         for (const l of entry.links) {
-          if ((l.expiresAt || entry.expiresAt) > now && l.stream?.url) {
-            const minsLeft = Math.max(
-              1,
-              Math.round(((l.expiresAt || entry.expiresAt) - now) / 60000)
-            );
+          const effectiveExpiry = Math.max(l.expiresAt || 0, entry.expiresAt || 0);
+          if (effectiveExpiry > now && l.stream?.url) {
+            const minsLeft = Math.max(1, Math.round((effectiveExpiry - now) / 60000));
             streams.push({
               ...l.stream,
               title: `${l.stream.title}\n⏳ ${minsLeft}m left · Vault: ${cookieObj?.name || resolvedCookieId}`,
