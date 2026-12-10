@@ -78,7 +78,6 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    /* Vault Locker Screen */
     .vault-lock-screen {
       position: fixed;
       inset: 0;
@@ -126,7 +125,7 @@
       align-items: center;
       gap: 8px;
       font-weight: 800;
-      font-size: 1.06rem;
+      font-size: 1.04rem;
       letter-spacing: -0.02em;
       background: transparent;
       border: 0;
@@ -277,6 +276,17 @@
       box-shadow: inset 0 1px 0 var(--bevel-top), 0 5px 0 var(--shadow-hard);
     }
 
+    .vault-footer-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
     .panel-title {
       font-size: 0.8rem;
       text-transform: uppercase;
@@ -319,6 +329,75 @@
       border: 2px solid var(--accent);
       background: var(--surface-active);
       box-shadow: inset 0 1px 0 var(--bevel-top), 0 4px 0 var(--shadow-hard);
+    }
+
+    /* Live Theme-Adaptive Quota Meter */
+    @keyframes quotaPulseScan {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    @keyframes quotaBarber {
+      0% { background-position: 0 0; }
+      100% { background-position: 28px 0; }
+    }
+
+    .quota-box {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .quota-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      margin-bottom: 5px;
+    }
+
+    .quota-track {
+      position: relative;
+      width: 100%;
+      height: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .quota-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--cookie-tone, var(--accent));
+      background-image: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0) 25%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0) 75%
+      );
+      background-size: 200% 100%;
+      animation: quotaPulseScan 2.6s linear infinite;
+      transition: width 650ms var(--ease), background-color 220ms ease;
+    }
+
+    .quota-fill.is-loading {
+      width: 100% !important;
+      opacity: 0.65;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--cookie-tone, var(--accent)),
+        var(--cookie-tone, var(--accent)) 7px,
+        transparent 7px,
+        transparent 14px
+      );
+      background-size: 28px 28px;
+      animation: quotaBarber 0.7s linear infinite;
+    }
+
+    .quota-fill.is-low {
+      background-color: var(--danger);
     }
 
     .color-dot {
@@ -401,13 +480,13 @@
     }
 
     .h-scroll-row .poster-card {
-      width: 138px;
+      width: 142px;
       flex-shrink: 0;
     }
 
     .poster-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -427,6 +506,7 @@
     }
 
     .poster-frame {
+      position: relative;
       width: 100%;
       aspect-ratio: 2 / 3;
       background: var(--bg);
@@ -439,6 +519,39 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .fav-star-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 4px 7px;
+      font-size: 0.85rem;
+      line-height: 1;
+      background: rgba(15, 15, 20, 0.84);
+      color: #ededf2;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+      z-index: 2;
+    }
+
+    .fav-star-btn.is-fav {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .cached-badge-overlay {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      padding: 2px 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-bright);
     }
 
     .poster-placeholder {
@@ -676,7 +789,7 @@
   </style>
 </head>
 <body>
-  <!-- VAULT LOCKER SCREEN (Shown on new browser/tab until unlocked) -->
+  <!-- VAULT LOCKER SCREEN -->
   <div id="vault-lock-screen" class="vault-lock-screen open">
     <div class="vault-lock-card">
       <div class="row" style="margin-bottom:10px;">
@@ -684,7 +797,7 @@
         <strong style="font-size:1.1rem;">SaveForLater? Vault Locker</strong>
       </div>
       <div style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-        Enter your secret vault password to unlock your cookies and cached links in this browser session.
+        Enter your secret vault password to unlock your cookies, favorites, and cached links in this browser session.
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <input id="vault-unlock-input" type="password" placeholder="Secret vault password..." onkeydown="if(event.key==='Enter') unlockVault()" />
@@ -702,7 +815,7 @@
     </button>
     <div class="header-actions">
       <button id="theme-toggle-btn" class="mono" onclick="toggleSurfaceTheme()" title="Switch Light / Dark Theme">Light</button>
-      <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+      <button id="fav-nav-btn" class="mono" onclick="switchView('favorites')" title="Open Global Favorites">⭐ <span id="fav-count">0</span></button>
     </div>
   </header>
 
@@ -725,10 +838,17 @@
           <button class="mono" onclick="lockVaultNow()" style="padding:4px 8px; font-size:0.75rem;">Lock Vault</button>
         </div>
         <div id="vault-switcher-chips" class="chip-group"></div>
+        <div class="vault-footer-bar">
+          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Dynamic Add-on Manifest</span>
+          <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+        </div>
       </div>
 
       <div class="panel">
-        <div class="panel-title">Saved Cookie Vaults</div>
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <div class="panel-title" style="margin:0;">Saved Cookie Vaults</div>
+          <button id="check-all-quotas-btn" class="mono" onclick="checkAllCookieQuotas()" style="padding:5px 9px; font-size:0.76rem;">Check All Quotas</button>
+        </div>
         <div id="cookie-list"></div>
       </div>
 
@@ -790,34 +910,6 @@
         <div id="search-results" class="poster-grid"></div>
       </div>
 
-      <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
-        <div class="drawer-header">
-          <div>
-            <div class="panel-title" style="margin:0;">Seasons &amp; Episodes</div>
-            <div id="drawer-show-title" style="font-weight:700; font-size:0.98rem;"></div>
-          </div>
-          <button onclick="closeEpisodesDrawer()">Close [×]</button>
-        </div>
-
-        <div id="season-row" class="season-row"></div>
-
-        <div class="row" style="margin-bottom:8px;">
-          <button onclick="selectAllEpisodes()">Full Season</button>
-          <button onclick="clearEpisodeSelection()">Clear</button>
-          <input id="range-start" type="number" min="1" placeholder="From E" style="width:74px;" />
-          <input id="range-end" type="number" min="1" placeholder="To E" style="width:74px;" />
-          <button onclick="selectRangeEpisodes()">Range</button>
-        </div>
-
-        <div class="ep-scroll-wrap">
-          <div id="episode-grid" class="ep-grid"></div>
-        </div>
-
-        <div class="row" style="margin-top:12px;">
-          <button id="cache-eps-btn" class="primary" onclick="promptTimerForEpisodes()">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
-        </div>
-      </aside>
-
       <div id="trending-section">
         <div class="panel">
           <div class="panel-title">Trending Movies (20)</div>
@@ -831,13 +923,64 @@
       </div>
     </section>
 
-    <!-- VIEW 3: CACHED LINKS -->
+    <!-- VIEW 3: GLOBAL FAVORITES -->
+    <section id="view-favorites" class="view">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <div class="panel-title" style="margin:0;">⭐ Global Favorites (Works Across All Vaults)</div>
+          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Active vault: <strong id="fav-cookie-label">world</strong></span>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <div class="chip-group">
+            <button id="fav-filter-all" class="chip selected" onclick="setFavFilter('all')">All</button>
+            <button id="fav-filter-movie" class="chip" onclick="setFavFilter('movie')">Movies</button>
+            <button id="fav-filter-series" class="chip" onclick="setFavFilter('series')">Series</button>
+            <button id="fav-filter-cached" class="chip" onclick="setFavFilter('cached')">Cached Now</button>
+          </div>
+          <input id="fav-filter-input" type="text" placeholder="Filter favorites..." style="flex:1; min-width:150px;" oninput="renderFavorites()" />
+        </div>
+
+        <div id="favorites-grid" class="poster-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CACHED LINKS -->
     <section id="view-cache" class="view">
       <div class="panel">
         <div class="panel-title">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">world</span>)</div>
         <div id="cached-list"></div>
       </div>
     </section>
+
+    <!-- SHARED SEASONS & EPISODES DRAWER -->
+    <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
+      <div class="drawer-header">
+        <div>
+          <div class="panel-title" style="margin:0;">Seasons &amp; Episodes</div>
+          <div id="drawer-show-title" style="font-weight:700; font-size:0.98rem;"></div>
+        </div>
+        <button onclick="closeEpisodesDrawer()">Close [×]</button>
+      </div>
+
+      <div id="season-row" class="season-row"></div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button onclick="selectAllEpisodes()">Full Season</button>
+        <button onclick="clearEpisodeSelection()">Clear</button>
+        <input id="range-start" type="number" min="1" placeholder="From E" style="width:74px;" />
+        <input id="range-end" type="number" min="1" placeholder="To E" style="width:74px;" />
+        <button onclick="selectRangeEpisodes()">Range</button>
+      </div>
+
+      <div class="ep-scroll-wrap">
+        <div id="episode-grid" class="ep-grid"></div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="cache-eps-btn" class="primary" onclick="promptTimerForEpisodes()">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
+      </div>
+    </aside>
   </main>
 
   <div id="timer-modal" class="modal-backdrop">
@@ -874,11 +1017,16 @@
     let state = {
       cookies: [],
       activeCookieId: "world",
+      favorites: [],
       settings: { prefer1080pSeries: false, allowCompactOrgShort: true },
       cached: []
     };
+    let quotaMap = {};
+    let quotaLoadingIds = new Set();
     let trendingData = { movies: [], shows: [] };
     let searchItems = [];
+    let filteredFavItems = [];
+    let favFilterType = "all";
     let activeShow = null;
     let activeSeason = 1;
     let selectedEpisodes = new Set();
@@ -935,6 +1083,7 @@
         sessionStorage.setItem(SESSION_KEY, pw);
         hideLockScreen();
         await loadState();
+        checkCookieQuota(state.activeCookieId);
         await loadTrending();
       } catch {
         showLockScreen("Could not reach server to verify password.");
@@ -954,6 +1103,7 @@
       const btn = document.getElementById("theme-toggle-btn");
       if (btn) btn.textContent = isLight ? "Dark" : "Light";
       applyCookieTheme();
+      renderCookies();
     }
 
     function toggleSurfaceTheme() {
@@ -1007,6 +1157,7 @@
       document.getElementById("active-cookie-pill").textContent = c.name;
       document.getElementById("search-cookie-label").textContent = c.name;
       document.getElementById("cache-cookie-label").textContent = c.name;
+      document.getElementById("fav-cookie-label").textContent = c.name;
     }
 
     function showStatus(msg, pct = null, allowStop = false, persistent = false) {
@@ -1030,8 +1181,11 @@
       const apply = () => {
         document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
         document.querySelectorAll(".bottom-nav button").forEach((b) => b.classList.remove("active-tab"));
+        document.getElementById("fav-nav-btn")?.classList.toggle("primary", name === "favorites");
         document.getElementById("view-" + name).classList.add("active");
-        document.getElementById("tab-" + name).classList.add("active-tab");
+        const tabBtn = document.getElementById("tab-" + name);
+        if (tabBtn) tabBtn.classList.add("active-tab");
+        if (name === "favorites") renderFavorites();
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
       if (document.startViewTransition) {
@@ -1076,6 +1230,7 @@
       state = {
         cookies: Array.isArray(data.cookies) ? data.cookies : [],
         activeCookieId: data.activeCookieId || "world",
+        favorites: Array.isArray(data.favorites) ? data.favorites : [],
         settings: { prefer1080pSeries: false, allowCompactOrgShort: true, ...(data.settings || {}) },
         cached: Array.isArray(data.cached) ? data.cached : [],
       };
@@ -1083,6 +1238,8 @@
       renderCookies();
       renderPrefs();
       renderCached();
+      renderFavorites();
+      refreshAllPosterLists();
     }
 
     function renderPrefs() {
@@ -1097,21 +1254,155 @@
       showStatus("Preferences saved (100%).", 100, false, false);
     }
 
+    // --- Live FebBox Quota Checks ---
+    async function checkCookieQuota(cookieId) {
+      if (!cookieId) return;
+      quotaLoadingIds.add(cookieId);
+      renderCookies();
+      try {
+        const res = await api("/api/cookies/quota", {
+          method: "POST",
+          body: JSON.stringify({ cookieId }),
+        });
+        if (res.locked) return;
+        if (res.quotas && res.quotas[cookieId]) {
+          quotaMap[cookieId] = res.quotas[cookieId];
+        }
+      } finally {
+        quotaLoadingIds.delete(cookieId);
+        renderCookies();
+      }
+    }
+
+    async function checkAllCookieQuotas() {
+      const btn = document.getElementById("check-all-quotas-btn");
+      if (btn) btn.disabled = true;
+      (state.cookies || []).forEach((c) => quotaLoadingIds.add(c.id));
+      renderCookies();
+      showStatus("Checking FebBox quota across all vault cookies...", 55, false, true);
+      try {
+        const res = await api("/api/cookies/quota", {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        if (res.locked) return;
+        if (res.quotas) {
+          quotaMap = { ...quotaMap, ...res.quotas };
+        }
+        showStatus("Updated quota for all vault cookies (100%).", 100, false, false);
+      } finally {
+        quotaLoadingIds.clear();
+        if (btn) btn.disabled = false;
+        renderCookies();
+      }
+    }
+
+    function renderQuotaWidget(cookie, dotColor) {
+      const isLoading = quotaLoadingIds.has(cookie.id);
+      const q = quotaMap[cookie.id];
+
+      if (isLoading) {
+        return `
+          <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--muted);">Checking FebBox flow quota...</span>
+              <span style="color:${escapeAttr(dotColor)};">LIVE</span>
+            </div>
+            <div class="quota-track">
+              <div class="quota-fill is-loading"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!q) {
+        return `
+          <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--muted);">Quota not checked yet</span>
+              <span style="color:var(--muted);">Tap Quota</span>
+            </div>
+            <div class="quota-track">
+              <div class="quota-fill" style="width:0%;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!q.configured || q.status === "EMPTY") {
+        return `
+          <div class="quota-box">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--danger-text);">No UI cookie configured</span>
+              <span>0 MB</span>
+            </div>
+            <div class="quota-track"><div class="quota-fill is-low" style="width:0%;"></div></div>
+          </div>
+        `;
+      }
+
+      if (q.status === "QUOTA_UNAVAILABLE") {
+        return `
+          <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--ok-bright);">Token Reachable · Flow hidden by host</span>
+              <span>${q.latencyMs}ms</span>
+            </div>
+            <div class="quota-track"><div class="quota-fill" style="width:100%; opacity:0.45;"></div></div>
+          </div>
+        `;
+      }
+
+      if (q.status === "UNREACHABLE" || !q.healthy && q.remainingMB <= 0) {
+        return `
+          <div class="quota-box">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--danger-text);">0.00 GB left (${q.remainingMB || 0} MB) · ${q.status}</span>
+              <span>${q.latencyMs}ms</span>
+            </div>
+            <div class="quota-track"><div class="quota-fill is-low" style="width:4%;"></div></div>
+          </div>
+        `;
+      }
+
+      const pctLeft = q.limitMB > 0 ? Math.max(3, Math.min(100, Math.round((q.remainingMB / q.limitMB) * 100))) : 0;
+      const isLow = pctLeft <= 15;
+      const tierBadge = q.isVip ? "VIP" : "FREE";
+
+      return `
+        <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
+          <div class="quota-meta-row mono">
+            <span>
+              <strong style="color:${isLow ? "var(--danger-text)" : escapeAttr(dotColor)};">${q.remainingGB} GB</strong>
+              <span style="color:var(--muted);">/ ${q.limitGB} GB (${q.remainingMB} MB left)</span>
+            </span>
+            <span style="color:var(--muted);">${tierBadge} · ${pctLeft}% · ${q.latencyMs}ms</span>
+          </div>
+          <div class="quota-track">
+            <div class="quota-fill ${isLow ? "is-low" : ""}" style="width:${pctLeft}%;"></div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderCookies() {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
       const switcherBox = document.getElementById("vault-switcher-chips");
-      switcherBox.innerHTML = (state.cookies || []).map((c) => {
-        const isActive = c.id === state.activeCookieId;
-        const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
-        return `
-          <button class="chip ${isActive ? "selected" : ""}" onclick="selectCookieVault('${escapeAttr(c.id)}')">
-            <span class="color-dot" style="background:${escapeAttr(dotColor)}; margin-right:6px; vertical-align:middle;"></span>
-            <span>${escapeHtml(c.name)}</span>
-          </button>
-        `;
-      }).join("");
+      if (switcherBox) {
+        switcherBox.innerHTML = (state.cookies || []).map((c) => {
+          const isActive = c.id === state.activeCookieId;
+          const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
+          return `
+            <button class="chip ${isActive ? "selected" : ""}" onclick="selectCookieVault('${escapeAttr(c.id)}')">
+              <span class="color-dot" style="background:${escapeAttr(dotColor)}; margin-right:6px; vertical-align:middle;"></span>
+              <span>${escapeHtml(c.name)}</span>
+            </button>
+          `;
+        }).join("");
+      }
 
       const box = document.getElementById("cookie-list");
+      if (!box) return;
       box.innerHTML = (state.cookies || []).map((c, idx) => {
         const isActive = c.id === state.activeCookieId;
         const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
@@ -1127,10 +1418,12 @@
               </div>
               <div class="row">
                 ${!isActive ? `<button class="primary" onclick="selectCookieVault('${escapeAttr(c.id)}')">Switch</button>` : ""}
+                <button class="mono" onclick="checkCookieQuota('${escapeAttr(c.id)}')">Quota</button>
                 <button onclick="copyPinnedManifest('${escapeAttr(c.id)}')">Pin URL</button>
                 <button class="danger" onclick="deleteCookieVault(${idx})">Del</button>
               </div>
             </div>
+            ${renderQuotaWidget(c, dotColor)}
           </div>
         `;
       }).join("");
@@ -1169,6 +1462,7 @@
       nameInput.value = "";
       tokenInput.value = "";
       await selectCookieVault(slug);
+      checkCookieQuota(slug);
       showStatus(`Saved cookie vault "${name}" (100%).`, 100, false, false);
     }
 
@@ -1184,6 +1478,9 @@
       applyCookieTheme();
       renderCookies();
       renderCached();
+      renderFavorites();
+      refreshAllPosterLists();
+      if (!quotaMap[cookieId]) checkCookieQuota(cookieId);
       showStatus(`Active vault: "${getActiveCookie().name}" — search reset.`, 100, false, false);
     }
 
@@ -1201,6 +1498,94 @@
       clearSearchAll(true);
       await loadState();
       showStatus("Removed cookie vault (100%).", 100, false, false);
+    }
+
+    // --- Global Favorites Helpers ---
+    function isFavorited(tmdbId, mediaType) {
+      return (state.favorites || []).some(
+        (f) => String(f.tmdbId) === String(tmdbId) && f.mediaType === mediaType
+      );
+    }
+
+    function getActiveCacheSummary(tmdbId, mediaType) {
+      const hits = (state.cached || []).filter(
+        (c) => String(c.tmdbId) === String(tmdbId) && c.type === mediaType && c.expiresAt > Date.now()
+      );
+      if (!hits.length) return null;
+      const maxExpiry = Math.max(...hits.map((h) => h.expiresAt));
+      const minsLeft = Math.max(1, Math.round((maxExpiry - Date.now()) / 60000));
+      return { count: hits.length, minsLeft };
+    }
+
+    async function toggleFavoriteFromSource(event, source, idx) {
+      event?.stopPropagation();
+      const item = getListBySource(source)[idx];
+      if (!item) return;
+      await toggleFavoriteItem(item);
+    }
+
+    async function toggleFavoriteFromCached(tmdbId, mediaType, title) {
+      await toggleFavoriteItem({
+        tmdbId: String(tmdbId),
+        mediaType,
+        title: title.replace(/\s*\(\d{4}\)$/, "").replace(/\s+S\d{2}E\d{2}$/, ""),
+        year: "",
+        poster: "",
+        rating: "",
+      });
+    }
+
+    async function toggleFavoriteItem(item) {
+      const res = await api("/api/favorites/toggle", {
+        method: "POST",
+        body: JSON.stringify({ item }),
+      });
+      if (res.locked || !res.ok) return;
+      state.favorites = res.favorites || [];
+      renderFavorites();
+      refreshAllPosterLists();
+      showStatus(
+        res.added ? `Added "${item.title}" to Global Favorites.` : `Removed "${item.title}" from Favorites.`,
+        100,
+        false,
+        false
+      );
+    }
+
+    function setFavFilter(filterType) {
+      favFilterType = filterType;
+      ["all", "movie", "series", "cached"].forEach((k) => {
+        document.getElementById("fav-filter-" + k)?.classList.toggle("selected", k === filterType);
+      });
+      renderFavorites();
+    }
+
+    function renderFavorites() {
+      const allFavs = state.favorites || [];
+      document.getElementById("fav-count").textContent = allFavs.length;
+      const query = (document.getElementById("fav-filter-input")?.value || "").trim().toLowerCase();
+
+      filteredFavItems = allFavs.filter((item) => {
+        if (favFilterType === "movie" && item.mediaType !== "movie") return false;
+        if (favFilterType === "series" && item.mediaType !== "series") return false;
+        if (favFilterType === "cached" && !getActiveCacheSummary(item.tmdbId, item.mediaType)) return false;
+        if (query && !String(item.title || "").toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      const box = document.getElementById("favorites-grid");
+      if (!box) return;
+      if (!filteredFavItems.length) {
+        box.innerHTML = `<div style="color:var(--muted); grid-column:1/-1;">No favorites match this filter yet. Tap ☆ on any movie or show poster to save it here across all vaults.</div>`;
+        return;
+      }
+      renderPosterList("favorites-grid", filteredFavItems, "fav");
+    }
+
+    function refreshAllPosterLists() {
+      if (searchItems.length) renderPosterList("search-results", searchItems, "search");
+      if (trendingData.movies.length) renderPosterList("trending-movies", trendingData.movies, "tmovie");
+      if (trendingData.shows.length) renderPosterList("trending-shows", trendingData.shows, "tshow");
     }
 
     async function loadTrending() {
@@ -1281,35 +1666,43 @@
       if (source === "search") return searchItems;
       if (source === "tmovie") return trendingData.movies;
       if (source === "tshow") return trendingData.shows;
+      if (source === "fav") return filteredFavItems;
       return [];
     }
 
     function renderPosterList(containerId, items, source) {
       const container = document.getElementById(containerId);
-      container.innerHTML = items.map((item, idx) => `
-        <div class="poster-card" id="card-${source}-${idx}">
-          <div class="poster-frame">
-            ${item.poster
-              ? `<img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" />`
-              : `<div class="poster-placeholder mono">NO POSTER</div>`
-            }
-          </div>
-          <div class="poster-body">
-            <div class="poster-meta">
-              <span class="pill mono">${item.mediaType === "series" ? "TV" : "MOVIE"}</span>
-              <span class="mono" style="color:var(--muted);">${item.year || "—"}</span>
-              ${item.rating ? `<span class="mono" style="color:var(--accent);">★ ${item.rating}</span>` : ""}
-            </div>
-            <div class="poster-title">${escapeHtml(item.title)}</div>
-            <div class="poster-actions">
-              ${item.mediaType === "movie"
-                ? `<button id="btn-${source}-${idx}" class="primary" onclick="promptTimerForMovie('${source}', ${idx})">Cache Movie</button>`
-                : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
+      if (!container) return;
+      container.innerHTML = items.map((item, idx) => {
+        const fav = isFavorited(item.tmdbId, item.mediaType);
+        const cacheInfo = getActiveCacheSummary(item.tmdbId, item.mediaType);
+        return `
+          <div class="poster-card" id="card-${source}-${idx}">
+            <div class="poster-frame">
+              <button class="fav-star-btn ${fav ? "is-fav" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx})" title="${fav ? "Remove from Favorites" : "Save to Favorites"}">${fav ? "★" : "☆"}</button>
+              ${cacheInfo ? `<div class="cached-badge-overlay mono">${item.mediaType === "series" ? `${cacheInfo.count} EP` : "CACHED"} · ${cacheInfo.minsLeft}m</div>` : ""}
+              ${item.poster
+                ? `<img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+                : `<div class="poster-placeholder mono">NO POSTER</div>`
               }
             </div>
+            <div class="poster-body">
+              <div class="poster-meta">
+                <span class="pill mono">${item.mediaType === "series" ? "TV" : "MOVIE"}</span>
+                <span class="mono" style="color:var(--muted);">${item.year || "—"}</span>
+                ${item.rating ? `<span class="mono" style="color:var(--accent);">★ ${item.rating}</span>` : ""}
+              </div>
+              <div class="poster-title">${escapeHtml(item.title)}</div>
+              <div class="poster-actions">
+                ${item.mediaType === "movie"
+                  ? `<button id="btn-${source}-${idx}" class="primary" onclick="promptTimerForMovie('${source}', ${idx})">${cacheInfo ? "Re-Cache Movie" : "Cache Movie"}</button>`
+                  : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
+                }
+              </div>
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function resolveStreamId(type, tmdbId) {
@@ -1380,6 +1773,7 @@
           clearInterval(progressTickTimer);
           if (res.locked) return;
           await loadState();
+          checkCookieQuota(state.activeCookieId);
 
           if (res.saved) {
             if (btn) btn.textContent = `Cached (${res.count}) · 100%`;
@@ -1443,6 +1837,7 @@
 
           await loadState();
           await loadSeasonEpisodes();
+          checkCookieQuota(state.activeCookieId);
           showStatus(
             `Completed 100%: cached ${cachedCount}/${episodes.length} episode(s) in "${getActiveCookie().name}".`,
             100,
@@ -1476,6 +1871,8 @@
       const drawer = document.getElementById("episodes-drawer");
       if (source === "search") {
         document.getElementById("search-results").insertAdjacentElement("afterend", drawer);
+      } else if (source === "fav") {
+        document.getElementById("favorites-grid").insertAdjacentElement("beforebegin", drawer);
       } else {
         cardEl?.closest(".panel")?.insertAdjacentElement("afterend", drawer);
       }
@@ -1613,31 +2010,35 @@
         box.innerHTML = `<div style="color:var(--muted);">No cached links in "${escapeHtml(getActiveCookie().name)}" right now.</div>`;
         return;
       }
-      box.innerHTML = list.map((item) => `
-        <div class="cached-card">
-          <div class="row" style="justify-content:space-between;">
-            <div>
-              <strong>${escapeHtml(item.label)}</strong>
-              <span class="pill mono">${item.type}</span>
-              <span class="pill mono">${(item.links || []).length} link(s)</span>
+      box.innerHTML = list.map((item) => {
+        const fav = item.tmdbId ? isFavorited(item.tmdbId, item.type) : false;
+        return `
+          <div class="cached-card">
+            <div class="row" style="justify-content:space-between;">
+              <div>
+                <strong>${escapeHtml(item.label)}</strong>
+                <span class="pill mono">${item.type}</span>
+                <span class="pill mono">${(item.links || []).length} link(s)</span>
+              </div>
+              <div class="mono" style="color:var(--accent);" data-expires="${item.expiresAt}">
+                TTL ${formatRemaining(item.expiresAt)}
+              </div>
             </div>
-            <div class="mono" style="color:var(--accent);" data-expires="${item.expiresAt}">
-              TTL ${formatRemaining(item.expiresAt)}
+            <div style="margin-top:6px; font-size:0.76rem; color:var(--muted);">
+              ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.quality)} · ${escapeHtml(l.size)}</span>`).join("")}
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button onclick="extendCache('${escapeAttr(item.key)}', 20, '20m')">+20m</button>
+              <button onclick="extendCache('${escapeAttr(item.key)}', 60, '1h')">+1h</button>
+              <button onclick="extendCache('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
+              <button onclick="extendCache('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
+              <button onclick="extendCache('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
+              ${item.tmdbId ? `<button class="${fav ? "primary" : ""}" onclick="toggleFavoriteFromCached('${escapeAttr(item.tmdbId)}', '${escapeAttr(item.type)}', '${escapeAttr(item.label)}')">${fav ? "★ Fav" : "☆ Fav"}</button>` : ""}
+              <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
             </div>
           </div>
-          <div style="margin-top:6px; font-size:0.76rem; color:var(--muted);">
-            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.quality)} · ${escapeHtml(l.size)}</span>`).join("")}
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <button onclick="extendCache('${escapeAttr(item.key)}', 20, '20m')">+20m</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 60, '1h')">+1h</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
-            <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function escapeHtml(str) {
@@ -1658,8 +2059,10 @@
 
     initSurfaceTheme();
     if (getSessionPassword()) {
-      loadState();
-      loadTrending();
+      loadState().then(() => {
+        checkCookieQuota(state.activeCookieId);
+        loadTrending();
+      });
     } else {
       showLockScreen();
     }
