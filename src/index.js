@@ -1,4 +1,3 @@
-import CryptoJS from "crypto-js";
 import {
   getTrendingTmdb,
   getTmdbTvSeasons,
@@ -8,6 +7,7 @@ import {
   selectStreamsForCache,
   parseSizeGB,
   getQualityLabel,
+  resolveUiToken,
 } from "./showbox.js";
 import { formatStream } from "./formatter.js";
 
@@ -49,188 +49,6 @@ function isVaultAuthorized(request, env) {
   if (!expected) return true;
   const provided = String(request.headers.get("X-Vault-Password") || "").trim();
   return provided.length > 0 && provided === expected;
-}
-
-function resolveTokenForQuota(rawInput = "") {
-  const rawToken = String(rawInput || "").trim().replace(/^ui=/i, "");
-  if (!rawToken) return "";
-
-  if (rawToken.startsWith("eyJ")) {
-    try {
-      const normalized = rawToken.replace(/-/g, "+").replace(/_/g, "/");
-      const parsedWords = CryptoJS.enc.Base64.parse(normalized);
-      const decodedStr = parsedWords.toString(CryptoJS.enc.Utf8);
-      const parsed = JSON.parse(decodedStr);
-      if (parsed && parsed.encrypt_data) {
-        const key = CryptoJS.enc.Utf8.parse("123d6cedf626dy54233aa1w6");
-        const iv = CryptoJS.enc.Utf8.parse("wEiphTn!");
-        const decrypted = CryptoJS.TripleDES.decrypt(parsed.encrypt_data, key, {
-          iv,
-          mode: CryptoJS.mode.CBC,
-          padding: CryptoJS.pad.Pkcs7,
-        });
-        const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
-        const decryptedJson = JSON.parse(decryptedText);
-        if (decryptedJson && decryptedJson.uid) {
-          return String(decryptedJson.uid);
-        }
-      }
-    } catch {
-      // Fall back to raw token
-    }
-  }
-
-  return rawToken;
-}
-
-async function inspectCookieQuota(rawCookie) {
-  const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
-  const decryptedUid = resolveTokenForQuota(rawClean);
-  const candidates = [...new Set([rawClean, decryptedUid].filter(Boolean))];
-
-  if (candidates.length === 0) {
-    return {
-      configured: false,
-      healthy: false,
-      status: "EMPTY",
-      limitGB: 10,
-      usedGB: 0,
-      remainingGB: 0,
-      remainingMB: 0,
-      latencyMs: 0,
-    };
-  }
-
-  const started = Date.now();
-  const baseHeaders = {
-    "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    Accept: "application/json, text/plain, */*",
-    "Accept-Language": "en-US,en;q=0.9",
-  };
-
-  const toGB = (val) => {
-    if (val === null || val === undefined) return null;
-    if (typeof val === "string") {
-      const m = val.match(/([\d.]+)\s*(TB|GB|MB|KB|B)?/i);
-      if (!m) return null;
-      const num = parseFloat(m[1]);
-      const unit = (m[2] || "").toUpperCase();
-      if (!Number.isFinite(num) || num < 0) return null;
-      if (unit === "TB") return num * 1024;
-      if (unit === "GB") return num;
-      if (unit === "MB") return num / 1024;
-      if (unit === "KB") return num / (1024 * 1024);
-      if (unit === "B") return num / (1024 * 1024 * 1024);
-      return num > 100 ? num / 1024 : num;
-    }
-    const n = Number(val);
-    if (!Number.isFinite(n) || n < 0) return null;
-    if (n > 1024 * 1024 * 10) return n / (1024 * 1024 * 1024);
-    if (n > 100) return n / 1024;
-    return n;
-  };
-
-  const findQuotaInObject = (obj) => {
-    if (!obj || typeof obj !== "object") return null;
-    for (const [k, v] of Object.entries(obj)) {
-      const key = k.toLowerCase();
-      if (
-        key.includes("left") ||
-        key.includes("remain") ||
-        key.includes("free") ||
-        key.includes("flow") ||
-        key.includes("traffic") ||
-        key.includes("quota") ||
-        key.includes("used")
-      ) {
-        const parsed = toGB(v);
-        if (parsed !== null && parsed >= 0) {
-          return { key, parsed };
-        }
-      }
-      if (v && typeof v === "object") {
-        const nested = findQuotaInObject(v);
-        if (nested) return nested;
-      }
-    }
-    return null;
-  };
-
-  try {
-    const endpoints = [
-      "https://www.febbox.com/console/user_cards",
-      "https://www.febbox.com/console/user_info",
-      "https://www.febbox.com/file/file_share_list?share_key=0gs7OIdo",
-    ];
-
-    for (const token of candidates) {
-      const headers = {
-        Cookie: `ui=${token}`,
-        ...baseHeaders,
-        Referer: "https://www.febbox.com/",
-        Origin: "https://www.febbox.com",
-      };
-
-      for (const ep of endpoints) {
-        const res = await fetch(ep, { headers });
-        if (!res.ok) continue;
-        const text = await res.text().catch(() => "");
-        if (!text || text.includes("<!DOCTYPE html>")) continue;
-
-        const json = JSON.parse(text);
-        const data = json?.data ?? json?.user ?? json;
-        const match = findQuotaInObject(data);
-
-        if (match) {
-          const limitGB = 10;
-          const remainingGB = Number(
-            Math.max(
-              0,
-              Math.min(
-                limitGB,
-                match.key.includes("used") ? limitGB - match.parsed : match.parsed
-              )
-            ).toFixed(2)
-          );
-          const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
-
-          return {
-            configured: true,
-            healthy: remainingGB > 0.05,
-            status: "ACTIVE",
-            limitGB,
-            usedGB,
-            remainingGB,
-            remainingMB: Math.round(remainingGB * 1024),
-            latencyMs: Date.now() - started,
-          };
-        }
-      }
-    }
-
-    return {
-      configured: true,
-      healthy: true,
-      status: "QUOTA_UNAVAILABLE",
-      limitGB: 10,
-      usedGB: 0,
-      remainingGB: 0,
-      remainingMB: 0,
-      latencyMs: Date.now() - started,
-    };
-  } catch {
-    return {
-      configured: true,
-      healthy: false,
-      status: "UNREACHABLE",
-      limitGB: 10,
-      usedGB: 0,
-      remainingGB: 0,
-      remainingMB: 0,
-      latencyMs: Date.now() - started,
-    };
-  }
 }
 
 async function getAppState(kv) {
@@ -276,6 +94,94 @@ async function listCachedForCookie(kv, cookieId) {
 
   items.sort((a, b) => b.updatedAt - a.updatedAt);
   return items;
+}
+
+/**
+ * Exact FebBox /console/user_cards flow quota lookup:
+ * reads data.flow.traffic_limit_mb, data.flow.traffic_usage_mb, and data.flow.is_vip.
+ */
+async function inspectCookieQuota(rawCookie) {
+  const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
+  const decryptedUid = resolveUiToken(rawClean);
+  const candidates = [...new Set([rawClean, decryptedUid].filter(Boolean))];
+
+  if (candidates.length === 0) {
+    return {
+      configured: false,
+      healthy: false,
+      status: "EMPTY",
+      isVip: false,
+      limitMB: 0,
+      usageMB: 0,
+      remainingMB: 0,
+      limitGB: 0,
+      usageGB: 0,
+      remainingGB: 0,
+      latencyMs: 0,
+    };
+  }
+
+  const started = Date.now();
+  const baseHeaders = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "X-Requested-With": "XMLHttpRequest",
+    Accept: "application/json, text/javascript, */*; q=0.01",
+    Referer: "https://www.febbox.com/",
+    Origin: "https://www.febbox.com",
+  };
+
+  for (const token of candidates) {
+    try {
+      const resp = await fetch("https://www.febbox.com/console/user_cards", {
+        headers: {
+          ...baseHeaders,
+          Cookie: `ui=${token}`,
+        },
+      });
+
+      if (!resp.ok) continue;
+      const payload = await resp.json().catch(() => null);
+      const flow = payload?.data?.flow;
+
+      if (flow && typeof flow === "object") {
+        const limitMB = Number(flow.traffic_limit_mb) || 0;
+        const usageMB = Number(flow.traffic_usage_mb) || 0;
+        const remainingMB = Math.max(0, limitMB - usageMB);
+        const isVip = Boolean(flow.is_vip);
+
+        return {
+          configured: true,
+          healthy: remainingMB > 0 || isVip,
+          status: "ACTIVE",
+          isVip,
+          limitMB,
+          usageMB,
+          remainingMB,
+          limitGB: Number((limitMB / 1024).toFixed(2)),
+          usageGB: Number((usageMB / 1024).toFixed(2)),
+          remainingGB: Number((remainingMB / 1024).toFixed(2)),
+          latencyMs: Date.now() - started,
+        };
+      }
+    } catch {
+      // Try next token candidate if any
+    }
+  }
+
+  return {
+    configured: true,
+    healthy: false,
+    status: "QUOTA_UNAVAILABLE",
+    isVip: false,
+    limitMB: 0,
+    usageMB: 0,
+    remainingMB: 0,
+    limitGB: 0,
+    usageGB: 0,
+    remainingGB: 0,
+    latencyMs: Date.now() - started,
+  };
 }
 
 function filterByTimerAndSize(rawStreams, type, ttlMinutes, settings) {
@@ -474,7 +380,6 @@ export default {
 
     const kv = env.SFL_CACHE;
 
-    // --- Open Player / Add-on Endpoints (no browser password prompt) ---
     const pinnedManifestMatch = path.match(/^\/c\/([^/]+)\/manifest\.json$/);
     if (path === "/manifest.json" || pinnedManifestMatch) {
       const state = await getAppState(kv);
@@ -639,7 +544,6 @@ export default {
       });
     }
 
-    // --- Vault Locker Password Gate for All Dashboard /api/* Endpoints ---
     if (path === "/api/unlock" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const expected = String(env.VAULT_PASSWORD || "").trim();
@@ -687,7 +591,6 @@ export default {
       return jsonResponse({ ok: true, activeCookieId: state.activeCookieId, cached });
     }
 
-    // --- FebBox Quota Check for Selected Cookie or All Vault Cookies ---
     if (path === "/api/cookies/quota" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const state = await getAppState(kv);
@@ -697,12 +600,14 @@ export default {
         ? state.cookies.filter((c) => c.id === targetId)
         : state.cookies;
 
-      const quotas = {};
-      for (const c of targets) {
-        quotas[c.id] = await inspectCookieQuota(c.uiCookie);
-      }
+      const results = {};
+      await Promise.all(
+        targets.map(async (c) => {
+          results[c.id] = await inspectCookieQuota(c.uiCookie);
+        })
+      );
 
-      return jsonResponse({ ok: true, quotas, checkedAt: Date.now() });
+      return jsonResponse({ ok: true, quotas: results });
     }
 
     if (path === "/api/settings" && request.method === "PUT") {
