@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaveForLater?</title>
+  <style>
+    :root {
+      --bg: #0e0e10;
+      --surface: #16161a;
+      --surface-2: #1e1e24;
+      --border: #2e2e38;
+      --text: #f3f3f6;
+      --muted: #9a9aa8;
+      --gold: #f5c451;
+      --lavender: #9ba8ff;
+      --teal: #12695e;
+      --teal-bright: #22b8a3;
+      --danger: #e05252;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(14, 14, 16, 0.94);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      background: var(--gold);
+      display: inline-block;
+    }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 140ms var(--ease), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+      will-change: transform;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: var(--gold);
+      color: #0e0e10;
+      border-color: var(--gold);
+      font-weight: 800;
+    }
+
+    button.secondary {
+      background: var(--lavender);
+      color: #0e0e10;
+      border-color: var(--lavender);
+    }
+
+    button.danger {
+      border-color: var(--danger);
+      color: #ff9c9c;
+    }
+
+    button.active-tab {
+      background: var(--gold);
+      color: #0e0e10;
+      border-color: var(--gold);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 14px 64px;
+    }
+
+    .view {
+      display: none;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .view.active {
+      display: block;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button, .view {
+        transition: none !important;
+        transform: none !important;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .addon-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+
+    .addon-item.off {
+      opacity: 0.55;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    label.inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .search-results {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .result-card {
+      display: flex;
+      gap: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 10px;
+      align-items: flex-start;
+    }
+
+    .result-card img {
+      width: 56px;
+      height: 84px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .ep-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .ep-btn {
+      padding: 8px 6px;
+      text-align: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .ep-btn.selected {
+      border-color: var(--gold);
+      background: rgba(245, 196, 81, 0.16);
+      color: var(--gold);
+    }
+
+    .ep-btn.cached {
+      border-color: var(--teal-bright);
+      background: rgba(18, 105, 94, 0.35);
+    }
+
+    .status-banner {
+      background: var(--teal);
+      border: 1px solid var(--teal-bright);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .cached-card {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--lavender);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 2px solid var(--gold);
+      padding: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>SaveForLater?</span>
+    </div>
+    <nav>
+      <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons &amp; Rules</button>
+      <button id="tab-search" onclick="switchView('search')">Search &amp; Episodes</button>
+      <button id="tab-cache" onclick="switchView('cache')">Cached Links (<span id="cache-count" class="mono">0</span>)</button>
+    </nav>
+    <button class="secondary mono" onclick="copyManifestUrl()">Copy Addon Manifest</button>
+  </header>
+
+  <main>
+    <div id="queue-banner" class="status-banner" style="display:none;">
+      <span id="queue-text" class="mono">Queue idle</span>
+      <button class="danger" onclick="stopBatchQueue()">Stop</button>
+    </div>
+
+    <!-- VIEW 1: ADD-ONS & RULES -->
+    <section id="view-addons" class="view active">
+      <div class="panel">
+        <div class="panel-title">Add Upstream Stremio Add-on</div>
+        <div class="row">
+          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:220px;" />
+          <button class="primary" onclick="addAddonFromInput()">Add Add-on</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Saved Add-ons (Priority Top to Bottom)</div>
+        <div id="addon-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Stream Filter &amp; Cache Rules</div>
+        <div class="grid-2">
+          <label>
+            TMDB API Key
+            <input id="set-tmdb-key" type="password" placeholder="TMDB v3 API Key" />
+          </label>
+          <label>
+            Default Cache Timer (minutes)
+            <input id="set-ttl" type="number" min="5" max="1440" />
+          </label>
+          <label>
+            TV Episode Max Size (MB)
+            <input id="set-tv-max-mb" type="number" min="50" max="10000" />
+          </label>
+          <label>
+            Blocked Tags (comma-separated)
+            <input id="set-blocked" type="text" placeholder="cam, hdcam, ts, sample" />
+          </label>
+          <label>
+            Trusted Providers (comma-separated)
+            <input id="set-trusted" type="text" placeholder="faststream, cloudvideo" />
+          </label>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <label class="inline"><input id="set-720p-cap" type="checkbox" /> Series: keep up to 720p only</label>
+          <label class="inline"><input id="set-fallback-low" type="checkbox" /> Fallback to lower res if needed</label>
+          <label class="inline"><input id="set-autopick" type="checkbox" /> Auto-pick top links by default</label>
+          <label class="inline"><input id="set-liveness" type="checkbox" /> Probe URLs before saving</label>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="primary" onclick="saveSettings()">Save Rules</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SEARCH & EPISODES -->
+    <section id="view-search" class="view">
+      <div class="panel">
+        <div class="panel-title">TMDB Search (Movies &amp; TV Shows)</div>
+        <div class="row">
+          <input id="tmdb-query" type="text" placeholder="Search movie or series..." style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
+          <button class="primary" onclick="runTmdbSearch()">Search</button>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+
+      <div id="series-panel" class="panel" style="display:none;">
+        <div class="panel-title" id="series-title">Season &amp; Episode Selector</div>
+        <div class="row" style="margin-bottom:10px;">
+          <label style="flex-direction:row; align-items:center; gap:6px;">
+            Season:
+            <select id="season-select" onchange="loadSeasonEpisodes()"></select>
+          </label>
+          <button onclick="selectAllEpisodes()">Full Season</button>
+          <button onclick="clearEpisodeSelection()">Clear</button>
+          <input id="range-start" type="number" min="1" placeholder="From E" style="width:82px;" />
+          <input id="range-end" type="number" min="1" placeholder="To E" style="width:82px;" />
+          <button onclick="selectRangeEpisodes()">Select Range</button>
+        </div>
+        <div id="episode-grid" class="ep-grid"></div>
+        <div class="row" style="margin-top:12px;">
+          <button class="primary" onclick="cacheSelectedEpisodes()">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
+          <button class="secondary" onclick="cacheSelectedEpisodes(false)">Manual Pick (First Selected)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CACHED LINKS -->
+    <section id="view-cache" class="view">
+      <div class="panel">
+        <div class="panel-title">Active Cached Links (Links &amp; Metadata Only)</div>
+        <div id="cached-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MANUAL PICK MODAL -->
+  <div id="manual-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="panel-title" id="modal-title">Select Links to Cache</div>
+      <div id="modal-links"></div>
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
+        <button onclick="closeManualModal()">Cancel</button>
+        <button class="primary" onclick="confirmManualSave()">Save Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = { addons: [], settings: {}, cached: [] };
+    let activeShow = null;
+    let selectedEpisodes = new Set();
+    let queueAbort = false;
+    let manualContext = null;
+
+    function switchView(name) {
+      const apply = () => {
+        document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+        document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active-tab"));
+        document.getElementById("view-" + name).classList.add("active");
+        document.getElementById("tab-" + name).classList.add("active-tab");
+      };
+      if (document.startViewTransition) {
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...opts
+      });
+      return res.json();
+    }
+
+    function copyManifestUrl() {
+      const url = `${location.origin}/manifest.json`;
+      navigator.clipboard?.writeText(url);
+      alert(`Copied add-on URL:\n${url}`);
+    }
+
+    async function loadState() {
+      const data = await api("/api/state");
+      state = data;
+      renderAddons();
+      renderSettings();
+      renderCached();
+    }
+
+    function renderSettings() {
+      const s = state.settings || {};
+      document.getElementById("set-tmdb-key").value = s.tmdbApiKey || "";
+      document.getElementById("set-ttl").value = s.defaultTtlMinutes ?? 60;
+      document.getElementById("set-tv-max-mb").value = s.tvMaxSizeMb ?? 600;
+      document.getElementById("set-blocked").value = (s.blockedProviders || []).join(", ");
+      document.getElementById("set-trusted").value = (s.trustedProviders || []).join(", ");
+      document.getElementById("set-720p-cap").checked = Boolean(s.capSeriesAt720p);
+      document.getElementById("set-fallback-low").checked = Boolean(s.fallbackLowRes);
+      document.getElementById("set-autopick").checked = Boolean(s.autoPickDefault);
+      document.getElementById("set-liveness").checked = Boolean(s.checkLiveness);
+    }
+
+    async function saveSettings() {
+      const settings = {
+        tmdbApiKey: document.getElementById("set-tmdb-key").value.trim(),
+        defaultTtlMinutes: Number(document.getElementById("set-ttl").value) || 60,
+        tvMaxSizeMb: Number(document.getElementById("set-tv-max-mb").value) || 600,
+        blockedProviders: document.getElementById("set-blocked").value.split(",").map((x) => x.trim()).filter(Boolean),
+        trustedProviders: document.getElementById("set-trusted").value.split(",").map((x) => x.trim()).filter(Boolean),
+        capSeriesAt720p: document.getElementById("set-720p-cap").checked,
+        fallbackLowRes: document.getElementById("set-fallback-low").checked,
+        autoPickDefault: document.getElementById("set-autopick").checked,
+        checkLiveness: document.getElementById("set-liveness").checked
+      };
+      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings }) });
+      state.settings = settings;
+      alert("Rules saved.");
+    }
+
+    async function addAddonFromInput() {
+      const input = document.getElementById("new-addon-url");
+      const raw = input.value.trim();
+      if (!raw) return;
+      const info = await api("/api/addons/inspect", { method: "POST", body: JSON.stringify({ manifestUrl: raw }) });
+      if (info.error) return alert(info.error);
+
+      const nextPriority = state.addons.length + 1;
+      state.addons.push({
+        id: info.id + "-" + Date.now().toString(36),
+        name: info.name,
+        manifestUrl: info.manifestUrl,
+        enabled: true,
+        priority: nextPriority,
+        timeoutMs: 5000,
+        maxLinksPerItem: 4,
+        allowedProviders: [],
+        blockedProviders: [],
+        trustedProviders: []
+      });
+      await persistAddons();
+      input.value = "";
+      renderAddons();
+    }
+
+    async function persistAddons() {
+      state.addons.forEach((a, idx) => { a.priority = idx + 1; });
+      await api("/api/addons", { method: "PUT", body: JSON.stringify({ addons: state.addons }) });
+    }
+
+    async function toggleAddon(idx) {
+      state.addons[idx].enabled = !state.addons[idx].enabled;
+      await persistAddons();
+      renderAddons();
+    }
+
+    async function moveAddon(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= state.addons.length) return;
+      const temp = state.addons[idx];
+      state.addons[idx] = state.addons[target];
+      state.addons[target] = temp;
+      await persistAddons();
+      renderAddons();
+    }
+
+    async function removeAddon(idx) {
+      state.addons.splice(idx, 1);
+      await persistAddons();
+      renderAddons();
+    }
+
+    function renderAddons() {
+      const box = document.getElementById("addon-list");
+      if (!state.addons.length) {
+        box.innerHTML = `<div style="color:var(--muted);">No upstream add-ons added yet.</div>`;
+        return;
+      }
+      box.innerHTML = state.addons.map((a, i) => `
+        <div class="addon-item ${a.enabled ? "" : "off"}">
+          <div>
+            <div style="font-weight:700;">
+              <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
+            </div>
+            <div class="mono" style="font-size:0.78rem; color:var(--muted);">${escapeHtml(a.manifestUrl)}</div>
+          </div>
+          <div class="row">
+            <button onclick="moveAddon(${i}, -1)">↑</button>
+            <button onclick="moveAddon(${i}, 1)">↓</button>
+            <button onclick="toggleAddon(${i})">${a.enabled ? "ON" : "OFF"}</button>
+            <button class="danger" onclick="removeAddon(${i})">Remove</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function runTmdbSearch() {
+      const q = document.getElementById("tmdb-query").value.trim();
+      if (!q) return;
+      const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+      if (data.error) return alert(data.error);
+
+      const container = document.getElementById("search-results");
+      container.innerHTML = (data.results || []).map((item, idx) => `
+        <div class="result-card">
+          ${item.posterPath ? `<img src="${item.posterPath}" alt="" loading="lazy" />` : ""}
+          <div style="flex:1;">
+            <div style="font-weight:700;">${escapeHtml(item.title)} <span class="mono" style="color:var(--muted);">(${item.year || "?"})</span> <span class="pill mono">${item.mediaType.toUpperCase()}</span></div>
+            <div style="font-size:0.84rem; color:var(--muted); margin:4px 0 8px;">${escapeHtml((item.overview || "").slice(0, 140))}</div>
+            <div class="row">
+              ${item.mediaType === "movie"
+                ? `<button class="primary" onclick="cacheMovie(${idx})">Auto-Cache Movie</button><button onclick="cacheMovie(${idx}, false)">Manual Pick</button>`
+                : `<button class="primary" onclick="openSeries(${idx})">Seasons &amp; Episodes</button>`
+              }
+            </div>
+          </div>
+        </div>
+      `).join("");
+      window._lastSearch = data.results || [];
+    }
+
+    async function resolveStreamId(type, tmdbId) {
+      const ext = await api(`/api/tmdb/external?type=${type}&tmdbId=${tmdbId}`);
+      return ext.imdbId || `tmdb:${tmdbId}`;
+    }
+
+    async function cacheMovie(idx, autoPick = true) {
+      const item = window._lastSearch[idx];
+      if (!item) return;
+      const streamId = await resolveStreamId("movie", item.tmdbId);
+      const res = await api("/api/cache/fetch", {
+        method: "POST",
+        body: JSON.stringify({
+          type: "movie",
+          streamId,
+          label: `${item.title} (${item.year || ""})`,
+          tmdbId: item.tmdbId,
+          autoPick
+        })
+      });
+      if (!autoPick) {
+        openManualModal({
+          type: "movie",
+          streamId,
+          label: `${item.title} (${item.year || ""})`,
+          tmdbId: item.tmdbId,
+          candidates: res.candidates || []
+        });
+      } else {
+        await loadState();
+        alert(`Cached ${res.record?.links?.length || 0} link(s) for ${item.title}.`);
+      }
+    }
+
+    async function openSeries(idx) {
+      const item = window._lastSearch[idx];
+      if (!item) return;
+      const imdbId = await resolveStreamId("series", item.tmdbId);
+      activeShow = { ...item, streamBaseId: imdbId };
+      selectedEpisodes.clear();
+      updateSelectedCount();
+
+      document.getElementById("series-panel").style.display = "block";
+      document.getElementById("series-title").textContent = `${item.title} — Seasons & Episodes`;
+
+      const sSelect = document.getElementById("season-select");
+      sSelect.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Season ${i + 1}</option>`).join("");
+      await loadSeasonEpisodes();
+      document.getElementById("series-panel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function loadSeasonEpisodes() {
+      if (!activeShow) return;
+      const season = Number(document.getElementById("season-select").value);
+      const data = await api(`/api/tmdb/tv/${activeShow.tmdbId}/season/${season}`);
+      const grid = document.getElementById("episode-grid");
+      const cachedKeys = new Set((state.cached || []).map((c) => c.key));
+
+      grid.innerHTML = (data.episodes || []).map((ep) => {
+        const epId = `${activeShow.streamBaseId}:${season}:${ep.episodeNumber}`;
+        const isCached = cachedKeys.has(`cache:series:${encodeURIComponent(epId)}`);
+        const isSel = selectedEpisodes.has(ep.episodeNumber);
+        return `
+          <button id="ep-cell-${ep.episodeNumber}" class="ep-btn mono ${isCached ? "cached" : ""} ${isSel ? "selected" : ""}" onclick="toggleEpisode(${ep.episodeNumber})">
+            E${String(ep.episodeNumber).padStart(2, "0")}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleEpisode(epNum) {
+      if (selectedEpisodes.has(epNum)) selectedEpisodes.delete(epNum);
+      else selectedEpisodes.add(epNum);
+      document.getElementById("ep-cell-" + epNum)?.classList.toggle("selected", selectedEpisodes.has(epNum));
+      updateSelectedCount();
+    }
+
+    function selectAllEpisodes() {
+      document.querySelectorAll("#episode-grid .ep-btn").forEach((_, i) => selectedEpisodes.add(i + 1));
+      refreshEpisodeHighlights();
+    }
+
+    function clearEpisodeSelection() {
+      selectedEpisodes.clear();
+      refreshEpisodeHighlights();
+    }
+
+    function selectRangeEpisodes() {
+      const start = Number(document.getElementById("range-start").value);
+      const end = Number(document.getElementById("range-end").value);
+      if (!start || !end || end < start) return;
+      for (let n = start; n <= end; n++) selectedEpisodes.add(n);
+      refreshEpisodeHighlights();
+    }
+
+    function refreshEpisodeHighlights() {
+      document.querySelectorAll("#episode-grid .ep-btn").forEach((btn, idx) => {
+        btn.classList.toggle("selected", selectedEpisodes.has(idx + 1));
+      });
+      updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+      document.getElementById("selected-ep-count").textContent = selectedEpisodes.size;
+    }
+
+    function stopBatchQueue() {
+      queueAbort = true;
+    }
+
+    async function cacheSelectedEpisodes(autoPick = true) {
+      if (!activeShow || selectedEpisodes.size === 0) return;
+      const season = Number(document.getElementById("season-select").value);
+      const list = [...selectedEpisodes].sort((a, b) => a - b);
+
+      if (!autoPick) {
+        const firstEp = list[0];
+        const streamId = `${activeShow.streamBaseId}:${season}:${firstEp}`;
+        const res = await api("/api/cache/fetch", {
+          method: "POST",
+          body: JSON.stringify({
+            type: "series",
+            streamId,
+            label: `${activeShow.title} S${String(season).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
+            tmdbId: activeShow.tmdbId,
+            season,
+            episode: firstEp,
+            autoPick: false
+          })
+        });
+        openManualModal({
+          type: "series",
+          streamId,
+          label: `${activeShow.title} S${String(season).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
+          tmdbId: activeShow.tmdbId,
+          season,
+          episode: firstEp,
+          candidates: res.candidates || []
+        });
+        return;
+      }
+
+      queueAbort = false;
+      const banner = document.getElementById("queue-banner");
+      const qText = document.getElementById("queue-text");
+      banner.style.display = "flex";
+
+      for (let i = 0; i < list.length; i++) {
+        if (queueAbort) break;
+        const epNum = list[i];
+        qText.textContent = `Caching ${activeShow.title} S${String(season).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${list.length})`;
+        const streamId = `${activeShow.streamBaseId}:${season}:${epNum}`;
+        await api("/api/cache/fetch", {
+          method: "POST",
+          body: JSON.stringify({
+            type: "series",
+            streamId,
+            label: `${activeShow.title} S${String(season).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`,
+            tmdbId: activeShow.tmdbId,
+            season,
+            episode: epNum,
+            autoPick: true
+          })
+        });
+        // Gentle pause between requests to avoid hammering upstream add-ons
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+
+      banner.style.display = "none";
+      await loadState();
+      await loadSeasonEpisodes();
+    }
+
+    function openManualModal(ctx) {
+      manualContext = ctx;
+      document.getElementById("modal-title").textContent = `Select Links: ${ctx.label}`;
+      document.getElementById("modal-links").innerHTML = (ctx.candidates || []).map((c, i) => `
+        <label class="inline" style="padding:8px; border:1px solid var(--border); margin-bottom:6px;">
+          <input type="checkbox" class="manual-chk" value="${i}" checked />
+          <span class="mono">[${c.resolution}]</span>
+          <span>${escapeHtml(c.provider)}</span>
+          ${c.sizeMb ? `<span class="mono" style="color:var(--muted);">(${c.sizeMb} MB)</span>` : ""}
+        </label>
+      `).join("") || `<div style="color:var(--muted);">No filtered candidate links found.</div>`;
+      document.getElementById("manual-modal").classList.add("open");
+    }
+
+    function closeManualModal() {
+      document.getElementById("manual-modal").classList.remove("open");
+      manualContext = null;
+    }
+
+    async function confirmManualSave() {
+      if (!manualContext) return;
+      const checkedIndices = [...document.querySelectorAll(".manual-chk:checked")].map((el) => Number(el.value));
+      const selectedLinks = checkedIndices.map((i) => manualContext.candidates[i]).filter(Boolean);
+      await api("/api/cache/save", {
+        method: "POST",
+        body: JSON.stringify({
+          type: manualContext.type,
+          streamId: manualContext.streamId,
+          label: manualContext.label,
+          tmdbId: manualContext.tmdbId,
+          season: manualContext.season,
+          episode: manualContext.episode,
+          selectedLinks
+        })
+      });
+      closeManualModal();
+      await loadState();
+    }
+
+    async function extendCache(key, addMinutes) {
+      await api("/api/cache/extend", { method: "POST", body: JSON.stringify({ key, addMinutes }) });
+      await loadState();
+    }
+
+    async function deleteCache(key) {
+      await api(`/api/cache/item?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      await loadState();
+    }
+
+    function formatRemaining(expiresAt) {
+      const diff = Math.max(0, expiresAt - Date.now());
+      const totalSec = Math.floor(diff / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderCached() {
+      const list = state.cached || [];
+      document.getElementById("cache-count").textContent = list.length;
+      const box = document.getElementById("cached-list");
+      if (!list.length) {
+        box.innerHTML = `<div style="color:var(--muted);">No cached stream links right now.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((item) => `
+        <div class="cached-card">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <strong>${escapeHtml(item.label)}</strong>
+              <span class="pill mono">${item.type}</span>
+              <span class="pill mono">${(item.links || []).length} link(s)</span>
+            </div>
+            <div class="mono" style="color:var(--gold);" data-expires="${item.expiresAt}">
+              TTL ${formatRemaining(item.expiresAt)}
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button onclick="extendCache('${escapeAttr(item.key)}', 20)">+20m</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 60)">+1h</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 120)">+2h</button>
+            <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/'/g, "\\'");
+    }
+
+    setInterval(() => {
+      document.querySelectorAll("[data-expires]").forEach((el) => {
+        el.textContent = "TTL " + formatRemaining(Number(el.dataset.expires));
+      });
+    }, 1000);
+
+    loadState();
+  </script>
+</body>
+</html>
