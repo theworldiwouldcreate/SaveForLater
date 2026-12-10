@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = {
   capSeriesAt720p: true,
   fallbackLowRes: true,
   autoPickDefault: true,
-  checkLiveness: true,
+  checkLiveness: false,
   blockedProviders: ["cam", "hdcam", "ts", "telesync", "tc", "scr", "r5", "sample"],
   trustedProviders: []
 };
@@ -93,24 +93,22 @@ function isDirectPlayableStream(stream) {
   return true;
 }
 
-async function checkUrlAlive(url, timeoutMs = 2800) {
+async function checkUrlAlive(url, timeoutMs = 2500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    let res = await fetch(url, {
-      method: "HEAD",
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { Range: "bytes=0-1023" },
       signal: controller.signal,
       redirect: "follow"
     });
-    if (res.status === 405 || res.status === 501) {
-      res = await fetch(url, {
-        method: "GET",
-        headers: { Range: "bytes=0-1" },
-        signal: controller.signal,
-        redirect: "follow"
-      });
-    }
-    return res.ok || res.status === 206;
+    if (!res.ok && res.status !== 206) return false;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("text/html")) return false;
+    const text = await res.text();
+    if (/^\s*<!doctype html|<html\b/i.test(text)) return false;
+    return true;
   } catch {
     return false;
   } finally {
@@ -221,7 +219,7 @@ async function listCachedItems(kv) {
   for (const key of listed.keys) {
     const entry = await kv.get(key.name, { type: "json" });
     if (!entry) continue;
-    if (entry.expiresAt <= now) {
+    if (entry.expiresAt <= now || !Array.isArray(entry.links) || entry.links.length === 0) {
       await kv.delete(key.name);
       continue;
     }
@@ -243,7 +241,6 @@ export default {
 
     const kv = env.SFL_CACHE;
 
-    // --- Stremio & Nuvio Add-on Endpoints ---
     if (path === "/manifest.json") {
       return jsonResponse({
         id: "org.saveforlater.cached.addon",
@@ -283,7 +280,6 @@ export default {
       return jsonResponse({ streams });
     }
 
-    // --- App State & Add-on Config APIs ---
     if (path === "/api/state" && request.method === "GET") {
       const state = await getAppState(kv);
       const cached = await listCachedItems(kv);
@@ -323,7 +319,6 @@ export default {
       return jsonResponse({ ok: true, settings: state.settings });
     }
 
-    // --- TMDB Endpoints ---
     if (path === "/api/tmdb/search" && request.method === "GET") {
       const q = (url.searchParams.get("q") || "").trim();
       if (!q) return jsonResponse({ results: [] });
@@ -356,10 +351,11 @@ export default {
         .map((s) => ({
           seasonNumber: s.season_number,
           name: s.name || `Season ${s.season_number}`,
+          posterPath: s.poster_path ? `https://image.tmdb.org/t/p/w300${s.poster_path}` : "",
           episodeCount: s.episode_count || 0
         }));
       return jsonResponse({
-        seasons: seasons.length ? seasons : [{ seasonNumber: 1, name: "Season 1", episodeCount: 10 }]
+        seasons: seasons.length ? seasons : [{ seasonNumber: 1, name: "Season 1", posterPath: "", episodeCount: 10 }]
       });
     }
 
@@ -382,12 +378,12 @@ export default {
       const episodes = (data.episodes || []).map((ep) => ({
         episodeNumber: ep.episode_number,
         name: ep.name || `Episode ${ep.episode_number}`,
+        stillPath: ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : "",
         airDate: ep.air_date || ""
       }));
       return jsonResponse({ episodes });
     }
 
-    // --- Fetch & Cache Streams ---
     if (path === "/api/cache/fetch" && request.method === "POST") {
       const body = await request.json();
       const { type, streamId, label, tmdbId, season, episode, autoPick = true } = body;
@@ -429,7 +425,7 @@ export default {
       if (state.settings.checkLiveness) {
         const checked = [];
         for (const item of allCandidates) {
-          const alive = await checkUrlAlive(item.stream.url, 2600);
+          const alive = await checkUrlAlive(item.stream.url, 2400);
           if (alive) {
             item.alive = true;
             checked.push(item);
@@ -445,6 +441,9 @@ export default {
       const expiresAt = now + ttlMinutes * 60000;
 
       if (autoPick) {
+        if (allPicked.length === 0) {
+          return jsonResponse({ saved: false, count: 0, candidates: allCandidates });
+        }
         const linksToStore = allPicked.map((p) => ({
           ...p,
           cachedAt: now,
@@ -464,7 +463,7 @@ export default {
           links: linksToStore
         };
         await kv.put(record.key, JSON.stringify(record));
-        return jsonResponse({ saved: true, record, candidates: allCandidates });
+        return jsonResponse({ saved: true, count: linksToStore.length, record, candidates: allCandidates });
       }
 
       return jsonResponse({ saved: false, candidates: allCandidates, expiresAt });
@@ -473,6 +472,9 @@ export default {
     if (path === "/api/cache/save" && request.method === "POST") {
       const body = await request.json();
       const { type, streamId, label, tmdbId, season, episode, selectedLinks = [], ttlMinutes } = body;
+      if (!Array.isArray(selectedLinks) || selectedLinks.length === 0) {
+        return jsonResponse({ error: "Select at least one link to cache." }, 400);
+      }
       const state = await getAppState(kv);
       const mins = Number(ttlMinutes) || Number(state.settings.defaultTtlMinutes) || 60;
       const now = Date.now();
