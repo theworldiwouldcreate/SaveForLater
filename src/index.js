@@ -4,8 +4,9 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
+const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
+
 const DEFAULT_SETTINGS = {
-  tmdbApiKey: "",
   defaultTtlMinutes: 60,
   tvMaxSizeMb: 600,
   capSeriesAt720p: true,
@@ -14,11 +15,6 @@ const DEFAULT_SETTINGS = {
   checkLiveness: true,
   blockedProviders: ["cam", "hdcam", "ts", "telesync", "tc", "scr", "r5", "sample"],
   trustedProviders: []
-};
-
-const DEFAULT_STATE = {
-  addons: [],
-  settings: DEFAULT_SETTINGS
 };
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -84,7 +80,6 @@ function parseStreamMeta(stream) {
     else if (mbMatch) sizeMb = Math.round(parseFloat(mbMatch[1]));
   }
 
-  // Extract first line or tag as provider hint
   const firstLine = (stream?.title || stream?.name || "").split("\n")[0].trim();
   const provider = (firstLine || stream?.name || "provider").slice(0, 48).toLowerCase();
 
@@ -98,7 +93,7 @@ function isDirectPlayableStream(stream) {
   return true;
 }
 
-async function checkUrlAlive(url, timeoutMs = 3000) {
+async function checkUrlAlive(url, timeoutMs = 2800) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -182,7 +177,6 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
 
   let pool = candidates;
 
-  // 720p cap with low-res fallback for series (or when enabled)
   if (type === "series" && settings.capSeriesAt720p) {
     const upTo720 = pool.filter((c) => rankResolution(c.resolution) <= rankResolution("720p"));
     if (upTo720.length > 0) {
@@ -195,14 +189,12 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
         pool = [];
       }
     } else if (settings.fallbackLowRes && pool.length > 0) {
-      // Keep lowest available fallback if needed
       pool = pool.slice(-2);
     } else {
       pool = upTo720;
     }
   }
 
-  // Sort trusted first, then higher resolution within allowed pool, then smaller size for series
   pool.sort((a, b) => {
     if (a.trusted !== b.trusted) return a.trusted ? -1 : 1;
     const resDiff = rankResolution(b.resolution) - rankResolution(a.resolution);
@@ -333,38 +325,51 @@ export default {
 
     // --- TMDB Endpoints ---
     if (path === "/api/tmdb/search" && request.method === "GET") {
-      const state = await getAppState(kv);
-      const apiKey = state.settings.tmdbApiKey;
       const q = (url.searchParams.get("q") || "").trim();
-      if (!apiKey) return jsonResponse({ error: "Set your TMDB API key in Settings first." }, 400);
       if (!q) return jsonResponse({ results: [] });
 
-      const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(apiKey)}&query=${encodeURIComponent(q)}&include_adult=false`;
+      const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(q)}&include_adult=false`;
       const res = await fetch(tmdbUrl);
       const data = await res.json();
       const results = (data.results || [])
         .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-        .slice(0, 12)
+        .slice(0, 14)
         .map((r) => ({
           tmdbId: r.id,
           mediaType: r.media_type === "tv" ? "series" : "movie",
           title: r.title || r.name,
           year: (r.release_date || r.first_air_date || "").slice(0, 4),
+          rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
           posterPath: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : "",
           overview: r.overview || ""
         }));
       return jsonResponse({ results });
     }
 
+    const tvDetailsMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)$/);
+    if (tvDetailsMatch && request.method === "GET") {
+      const [, tmdbId] = tvDetailsMatch;
+      const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
+      const data = await res.json();
+      const seasons = (data.seasons || [])
+        .filter((s) => s.season_number > 0)
+        .map((s) => ({
+          seasonNumber: s.season_number,
+          name: s.name || `Season ${s.season_number}`,
+          episodeCount: s.episode_count || 0
+        }));
+      return jsonResponse({
+        seasons: seasons.length ? seasons : [{ seasonNumber: 1, name: "Season 1", episodeCount: 10 }]
+      });
+    }
+
     if (path === "/api/tmdb/external" && request.method === "GET") {
-      const state = await getAppState(kv);
-      const apiKey = state.settings.tmdbApiKey;
       const type = url.searchParams.get("type");
       const tmdbId = url.searchParams.get("tmdbId");
-      if (!apiKey || !tmdbId) return jsonResponse({ imdbId: null });
+      if (!tmdbId) return jsonResponse({ imdbId: null });
 
       const tmdbType = type === "series" ? "tv" : "movie";
-      const res = await fetch(`https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/external_ids?api_key=${encodeURIComponent(apiKey)}`);
+      const res = await fetch(`https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/external_ids?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
       const data = await res.json();
       return jsonResponse({ imdbId: data.imdb_id || `tmdb:${tmdbId}` });
     }
@@ -372,15 +377,11 @@ export default {
     const seasonMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)\/season\/(\d+)$/);
     if (seasonMatch && request.method === "GET") {
       const [, tmdbId, seasonNum] = seasonMatch;
-      const state = await getAppState(kv);
-      const apiKey = state.settings.tmdbApiKey;
-      if (!apiKey) return jsonResponse({ error: "TMDB API key missing" }, 400);
-
-      const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNum}?api_key=${encodeURIComponent(apiKey)}`);
+      const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNum}?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
       const data = await res.json();
       const episodes = (data.episodes || []).map((ep) => ({
         episodeNumber: ep.episode_number,
-        name: ep.name,
+        name: ep.name || `Episode ${ep.episode_number}`,
         airDate: ep.air_date || ""
       }));
       return jsonResponse({ episodes });
@@ -415,7 +416,6 @@ export default {
         }
       }
 
-      // Group by addon and apply filtering + 720p waterfall
       let allCandidates = [];
       let allPicked = [];
 
@@ -429,7 +429,7 @@ export default {
       if (state.settings.checkLiveness) {
         const checked = [];
         for (const item of allCandidates) {
-          const alive = await checkUrlAlive(item.stream.url, 2800);
+          const alive = await checkUrlAlive(item.stream.url, 2600);
           if (alive) {
             item.alive = true;
             checked.push(item);
