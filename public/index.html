@@ -6,18 +6,48 @@
   <title>SaveForLater?</title>
   <style>
     :root {
-      --bg: #0e0e11;
+      --bg: #0f0f12;
+      --grid-line: rgba(255, 255, 255, 0.025);
+      --header-bg: rgba(18, 18, 22, 0.96);
+      --nav-bg: rgba(24, 24, 30, 0.98);
       --surface: #17171c;
       --surface-2: #202028;
+      --surface-active: #25252f;
       --border: #32323e;
-      --text: #efeff4;
+      --text: #ededf2;
       --muted: #9898a8;
-      --accent: #d4a84f;
-      --accent-ink: #111114;
-      --ok-bg: #132b21;
-      --ok-bright: #4a9d8e;
-      --danger: #b85450;
+      --accent: #cfa655;
+      --accent-ink: #121215;
+      --ok-bg: #152b22;
+      --ok-bright: #4e9a8b;
+      --ok-text: #c4e4d8;
+      --danger: #945654;
+      --danger-bg: rgba(148, 86, 84, 0.16);
+      --danger-text: #d69896;
+      --shadow-hard: rgba(0, 0, 0, 0.62);
+      --bevel-top: rgba(255, 255, 255, 0.08);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f3f3f6;
+      --grid-line: rgba(0, 0, 0, 0.045);
+      --header-bg: rgba(247, 247, 250, 0.96);
+      --nav-bg: rgba(248, 248, 251, 0.98);
+      --surface: #ffffff;
+      --surface-2: #f0f0f5;
+      --surface-active: #e6e6ee;
+      --border: #c9c9d4;
+      --text: #18181f;
+      --muted: #5d5d6e;
+      --ok-bg: #e3f2ec;
+      --ok-bright: #3b8274;
+      --ok-text: #184239;
+      --danger: #a85d5a;
+      --danger-bg: rgba(168, 93, 90, 0.12);
+      --danger-text: #7f3835;
+      --shadow-hard: rgba(24, 24, 32, 0.18);
+      --bevel-top: rgba(255, 255, 255, 0.85);
     }
 
     * {
@@ -34,13 +64,14 @@
       margin: 0;
       background-color: var(--bg);
       background-image:
-        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
       background-size: 24px 24px;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       line-height: 1.45;
       min-height: 100vh;
+      transition: background-color 180ms var(--ease), color 180ms var(--ease);
     }
 
     .mono {
@@ -51,36 +82,49 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(16, 16, 20, 0.96);
+      background: var(--header-bg);
       border-bottom: 2px solid var(--accent);
-      padding: 11px 14px;
+      padding: 10px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      gap: 8px;
+      box-shadow: 0 4px 14px var(--shadow-hard);
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       font-weight: 800;
-      font-size: 1.1rem;
+      font-size: 1.06rem;
       letter-spacing: -0.02em;
       background: transparent;
       border: 0;
       padding: 0;
       color: var(--text);
+      box-shadow: none;
+    }
+
+    .brand:active {
+      transform: none;
+      box-shadow: none;
     }
 
     .brand-mark {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       background: var(--accent);
       display: inline-block;
       flex-shrink: 0;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 0 rgba(0,0,0,0.6);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 2px 0 var(--shadow-hard);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .bottom-nav {
@@ -89,12 +133,12 @@
       left: 10px;
       right: 10px;
       z-index: 35;
-      background: rgba(24, 24, 30, 0.98);
+      background: var(--nav-bg);
       border: 2px solid var(--accent);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       height: 60px;
-      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.7), 0 12px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 5px 0 var(--shadow-hard), 0 10px 22px rgba(0, 0, 0, 0.35);
     }
 
     .bottom-nav button {
@@ -121,7 +165,7 @@
       background: var(--accent);
       color: var(--accent-ink);
       font-weight: 800;
-      box-shadow: inset 0 2px 0 rgba(255,255,255,0.32);
+      box-shadow: inset 0 2px 0 var(--bevel-top);
     }
 
     button, input, select {
@@ -129,22 +173,21 @@
       color: var(--text);
       background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 9px 12px;
-      font-size: 0.88rem;
+      padding: 8px 11px;
+      font-size: 0.86rem;
     }
 
-    /* Tactile 3D Button Styling */
     button {
       cursor: pointer;
       font-weight: 600;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 0 rgba(0,0,0,0.65);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--shadow-hard);
       transition: transform 120ms var(--ease), box-shadow 120ms var(--ease), opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
       will-change: transform;
     }
 
     button:active {
       transform: translate3d(0, 2px, 0);
-      box-shadow: inset 0 1px 0 rgba(0,0,0,0.2), 0 1px 0 rgba(0,0,0,0.6);
+      box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.15), 0 1px 0 var(--shadow-hard);
     }
 
     button:disabled {
@@ -157,17 +200,17 @@
       color: var(--accent-ink);
       border-color: var(--accent);
       font-weight: 800;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 rgba(0,0,0,0.75);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 0 var(--shadow-hard);
     }
 
     button.primary:active {
-      box-shadow: inset 0 1px 0 rgba(0,0,0,0.2), 0 1px 0 rgba(0,0,0,0.7);
+      box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.18), 0 1px 0 var(--shadow-hard);
     }
 
     button.danger {
       border-color: var(--danger);
-      background: rgba(184, 84, 80, 0.22);
-      color: #e8a3a0;
+      background: var(--danger-bg);
+      color: var(--danger-text);
     }
 
     main {
@@ -189,21 +232,20 @@
       transform: translate3d(0, 0, 0);
     }
 
-    /* Tactile 3D Panel & Card Depth */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 14px;
       margin-bottom: 14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 4px 0 rgba(0,0,0,0.55);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 4px 0 var(--shadow-hard);
     }
 
     .hero-vault-panel {
-      background: linear-gradient(180deg, #1d1d24 0%, #15151a 100%);
+      background: var(--surface);
       border: 2px solid var(--accent);
       padding: 14px;
       margin-bottom: 14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 0 rgba(0,0,0,0.68);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 5px 0 var(--shadow-hard);
     }
 
     .panel-title {
@@ -241,20 +283,20 @@
       background: var(--surface-2);
       padding: 12px;
       margin-bottom: 10px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 3px 0 rgba(0,0,0,0.6);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--shadow-hard);
     }
 
     .cookie-card.is-active {
       border: 2px solid var(--accent);
-      background: #24242e;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 0 rgba(0,0,0,0.75);
+      background: var(--surface-active);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 4px 0 var(--shadow-hard);
     }
 
     .color-dot {
       width: 14px;
       height: 14px;
       display: inline-block;
-      border: 1px solid rgba(255,255,255,0.3);
+      border: 1px solid var(--border);
       flex-shrink: 0;
     }
 
@@ -290,7 +332,7 @@
       background: var(--surface-2);
       max-height: 250px;
       overflow-y: auto;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.65);
+      box-shadow: 0 6px 16px var(--shadow-hard);
     }
 
     .suggestions-box.open {
@@ -347,7 +389,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 0 rgba(0,0,0,0.62);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--shadow-hard);
       transition: transform 150ms var(--ease), border-color 150ms ease;
     }
 
@@ -424,7 +466,7 @@
       border: 2px solid var(--accent);
       padding: 12px;
       margin: 12px 0;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 5px 0 rgba(0,0,0,0.68);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 5px 0 var(--shadow-hard);
     }
 
     .drawer.open {
@@ -538,8 +580,8 @@
       flex-direction: column;
       gap: 8px;
       font-size: 0.86rem;
-      color: #c8e9dc;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+      color: var(--ok-text);
+      box-shadow: 0 4px 0 var(--shadow-hard);
     }
 
     .status-banner.open {
@@ -565,7 +607,7 @@
       background: var(--surface-2);
       padding: 12px;
       margin-bottom: 10px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 0 rgba(0,0,0,0.6);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 3px 0 var(--shadow-hard);
     }
 
     .pill {
@@ -573,14 +615,14 @@
       padding: 2px 7px;
       font-size: 0.7rem;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface);
       color: var(--accent);
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -600,7 +642,7 @@
       background: var(--surface);
       border: 2px solid var(--accent);
       padding: 14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 6px 0 rgba(0,0,0,0.75);
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 6px 0 var(--shadow-hard);
     }
   </style>
 </head>
@@ -611,7 +653,10 @@
       <span>SaveForLater?</span>
       <span id="active-cookie-pill" class="pill mono">world</span>
     </button>
-    <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+    <div class="header-actions">
+      <button id="theme-toggle-btn" class="mono" onclick="toggleSurfaceTheme()" title="Switch Light / Dark Theme">Light</button>
+      <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+    </div>
   </header>
 
   <main>
@@ -646,7 +691,7 @@
           </label>
           <label>
             Universal App Color
-            <input id="new-cookie-color" type="color" value="#d4a84f" style="height:38px; padding:2px;" />
+            <input id="new-cookie-color" type="color" value="#cfa655" style="height:38px; padding:2px;" />
           </label>
           <label>
             Formatter Style for This Cookie
@@ -789,29 +834,79 @@
     let pendingCacheAction = null;
     let suggestTimer = null;
     let bannerHideTimer = null;
+    let progressTickTimer = null;
+
+    function initSurfaceTheme() {
+      const saved = localStorage.getItem("sfl_surface_theme") || "dark";
+      applySurfaceTheme(saved);
+    }
+
+    function applySurfaceTheme(mode) {
+      const isLight = mode === "light";
+      document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+      const btn = document.getElementById("theme-toggle-btn");
+      if (btn) btn.textContent = isLight ? "Dark" : "Light";
+      applyCookieTheme();
+    }
+
+    function toggleSurfaceTheme() {
+      const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      const next = current === "light" ? "dark" : "light";
+      localStorage.setItem("sfl_surface_theme", next);
+      applySurfaceTheme(next);
+    }
+
+    function softenAccentColor(rawHex, isLightMode) {
+      const clean = (rawHex || "#cfa655").replace("#", "");
+      let r = parseInt(clean.slice(0, 2), 16);
+      let g = parseInt(clean.slice(2, 4), 16);
+      let b = parseInt(clean.slice(4, 6), 16);
+      if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+        return isLightMode ? "#9e772b" : "#cfa655";
+      }
+
+      const neutral = isLightMode ? 96 : 122;
+      r = Math.round(r * 0.72 + neutral * 0.28);
+      g = Math.round(g * 0.72 + neutral * 0.28);
+      b = Math.round(b * 0.72 + neutral * 0.28);
+
+      if (isLightMode) {
+        r = Math.min(185, r);
+        g = Math.min(165, g);
+        b = Math.min(185, b);
+      }
+
+      const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
 
     function getActiveCookie() {
-      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#d4a84f", formatter: "pawplay" };
+      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#cfa655", formatter: "pawplay" };
     }
 
     function applyCookieTheme() {
       const c = getActiveCookie();
-      const hex = c.color || "#d4a84f";
-      document.documentElement.style.setProperty("--accent", hex);
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      const softened = softenAccentColor(c.color || "#cfa655", isLight);
+      document.documentElement.style.setProperty("--accent", softened);
 
-      const clean = hex.replace("#", "");
-      const r = parseInt(clean.slice(0, 2), 16) || 212;
-      const g = parseInt(clean.slice(2, 4), 16) || 168;
-      const b = parseInt(clean.slice(4, 6), 16) || 79;
+      const clean = softened.replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16) || 207;
+      const g = parseInt(clean.slice(2, 4), 16) || 166;
+      const b = parseInt(clean.slice(4, 6), 16) || 85;
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      document.documentElement.style.setProperty("--accent-ink", lum > 0.52 ? "#111114" : "#f3f3f6");
+      document.documentElement.style.setProperty("--accent-ink", lum > 0.54 ? "#121215" : "#f5f5f8");
 
       document.getElementById("active-cookie-pill").textContent = c.name;
       document.getElementById("search-cookie-label").textContent = c.name;
       document.getElementById("cache-cookie-label").textContent = c.name;
     }
 
-    function showStatus(msg, pct = null, allowStop = false) {
+    /**
+     * Show in-page status bar.
+     * Pass persistent = true while a fetch/task is actively running so it stays visible until 100% done.
+     */
+    function showStatus(msg, pct = null, allowStop = false, persistent = false) {
       clearTimeout(bannerHideTimer);
       const banner = document.getElementById("queue-banner");
       const qText = document.getElementById("queue-text");
@@ -823,7 +918,7 @@
       if (typeof pct === "number") {
         fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       }
-      if (!allowStop) {
+      if (!allowStop && !persistent) {
         bannerHideTimer = setTimeout(() => banner.classList.remove("open"), 4000);
       }
     }
@@ -854,13 +949,13 @@
     function copyManifestUrl() {
       const url = `${location.origin}/manifest.json`;
       navigator.clipboard?.writeText(url);
-      showStatus(`Manifest URL copied: ${url}`, 100, false);
+      showStatus(`Manifest URL copied: ${url}`, 100, false, false);
     }
 
     function copyPinnedManifest(cookieId) {
       const url = `${location.origin}/c/${encodeURIComponent(cookieId)}/manifest.json`;
       navigator.clipboard?.writeText(url);
-      showStatus(`Pinned manifest copied: ${url}`, 100, false);
+      showStatus(`Pinned manifest copied: ${url}`, 100, false, false);
     }
 
     async function loadState() {
@@ -886,16 +981,18 @@
       state.settings.prefer1080pSeries = document.getElementById("set-1080p-series").checked;
       state.settings.allowCompactOrgShort = document.getElementById("set-compact-org").checked;
       await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: state.settings }) });
-      showStatus("Preferences saved (100%).", 100, false);
+      showStatus("Preferences saved (100%).", 100, false, false);
     }
 
     function renderCookies() {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
       const switcherBox = document.getElementById("vault-switcher-chips");
       switcherBox.innerHTML = (state.cookies || []).map((c) => {
         const isActive = c.id === state.activeCookieId;
+        const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
         return `
           <button class="chip ${isActive ? "selected" : ""}" onclick="selectCookieVault('${escapeAttr(c.id)}')">
-            <span class="color-dot" style="background:${escapeAttr(c.color || "#d4a84f")}; margin-right:6px; vertical-align:middle;"></span>
+            <span class="color-dot" style="background:${escapeAttr(dotColor)}; margin-right:6px; vertical-align:middle;"></span>
             <span>${escapeHtml(c.name)}</span>
           </button>
         `;
@@ -904,11 +1001,12 @@
       const box = document.getElementById("cookie-list");
       box.innerHTML = (state.cookies || []).map((c, idx) => {
         const isActive = c.id === state.activeCookieId;
+        const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
         return `
           <div class="cookie-card ${isActive ? "is-active" : ""}">
             <div class="row" style="justify-content:space-between;">
               <div class="row">
-                <span class="color-dot" style="background:${escapeAttr(c.color || "#d4a84f")};"></span>
+                <span class="color-dot" style="background:${escapeAttr(dotColor)};"></span>
                 <strong>${escapeHtml(c.name)}</strong>
                 <span class="pill mono">${escapeHtml(c.formatter || "pawplay")}</span>
                 <span class="pill mono">${c.uiCookie ? "TOKEN SET" : "NO TOKEN"}</span>
@@ -934,7 +1032,7 @@
       const name = nameInput.value.trim();
       const uiCookie = tokenInput.value.trim();
       if (!name || !uiCookie) {
-        showStatus("Enter both a cookie name and a UI token.", 100, false);
+        showStatus("Enter both a cookie name and a UI token.", 100, false, false);
         return;
       }
 
@@ -944,20 +1042,20 @@
         {
           id: slug,
           name,
-          color: colorInput.value || "#d4a84f",
+          color: colorInput.value || "#cfa655",
           formatter: fmtInput.value || "pawplay",
           uiCookie,
           enabled: true,
         },
       ];
 
-      showStatus("Saving cookie vault...", 50, false);
+      showStatus("Saving cookie vault...", 50, false, true);
       const res = await api("/api/cookies", { method: "PUT", body: JSON.stringify({ cookies: nextCookies }) });
       state.cookies = res.cookies || nextCookies;
       nameInput.value = "";
       tokenInput.value = "";
       await selectCookieVault(slug);
-      showStatus(`Saved cookie vault "${name}" (100%).`, 100, false);
+      showStatus(`Saved cookie vault "${name}" (100%).`, 100, false, false);
     }
 
     async function selectCookieVault(cookieId) {
@@ -971,12 +1069,12 @@
       applyCookieTheme();
       renderCookies();
       renderCached();
-      showStatus(`Active vault: "${getActiveCookie().name}" — search reset.`, 100, false);
+      showStatus(`Active vault: "${getActiveCookie().name}" — search reset.`, 100, false, false);
     }
 
     async function deleteCookieVault(idx) {
       if (state.cookies.length <= 1) {
-        showStatus("Keep at least one cookie vault.", 100, false);
+        showStatus("Keep at least one cookie vault.", 100, false, false);
         return;
       }
       const nextCookies = [...state.cookies];
@@ -986,7 +1084,7 @@
       state.activeCookieId = res.activeCookieId || state.cookies[0].id;
       clearSearchAll(true);
       await loadState();
-      showStatus("Removed cookie vault (100%).", 100, false);
+      showStatus("Removed cookie vault (100%).", 100, false, false);
     }
 
     async function loadTrending() {
@@ -1053,11 +1151,11 @@
         return;
       }
       closeEpisodesDrawer();
-      showStatus(`Searching "${q}"...`, 50, false);
+      showStatus(`Searching "${q}"...`, 50, false, true);
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
       searchItems = data.results || [];
       renderPosterList("search-results", searchItems, "search");
-      showStatus(`Found ${searchItems.length} title(s) (100%).`, 100, false);
+      showStatus(`Found ${searchItems.length} title(s) (100%).`, 100, false, false);
     }
 
     function getListBySource(source) {
@@ -1130,9 +1228,23 @@
         const { source, idx, item } = action;
         const btn = document.getElementById(`btn-${source}-${idx}`);
         if (btn) btn.disabled = true;
-        showStatus(`Fetching ShowBox/FebBox links for ${item.title} (${ttlMinutes}m)...`, 45, false);
+
+        let currentPct = 12;
+        showStatus(`Caching ${item.title} (${ttlMinutes}m) — ${currentPct}%`, currentPct, false, true);
+        clearInterval(progressTickTimer);
+
         try {
           const streamId = await resolveStreamId("movie", item.tmdbId);
+          currentPct = 35;
+          showStatus(`Fetching ShowBox/FebBox links for ${item.title} — ${currentPct}%`, currentPct, false, true);
+
+          progressTickTimer = setInterval(() => {
+            if (currentPct < 88) {
+              currentPct += 5;
+              showStatus(`Fetching ShowBox/FebBox links for ${item.title} — ${currentPct}%`, currentPct, false, true);
+            }
+          }, 650);
+
           const res = await api("/api/cache/fetch", {
             method: "POST",
             body: JSON.stringify({
@@ -1145,14 +1257,18 @@
               autoPick: true,
             }),
           });
+
+          clearInterval(progressTickTimer);
           await loadState();
+
           if (res.saved) {
             if (btn) btn.textContent = `Cached (${res.count}) · 100%`;
-            showStatus(`Cached ${res.count} link(s) for ${item.title} — 100% done.`, 100, false);
+            showStatus(`Completed 100%: cached ${res.count} link(s) for ${item.title} in "${getActiveCookie().name}".`, 100, false, false);
           } else {
-            showStatus(res.error || `No links found for ${item.title}.`, 100, false);
+            showStatus(res.error || `Completed 100%: no links found for ${item.title}.`, 100, false, false);
           }
         } finally {
+          clearInterval(progressTickTimer);
           if (btn) btn.disabled = false;
         }
         return;
@@ -1173,6 +1289,7 @@
             showStatus(
               `Caching ${activeShow.title} S${String(season).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${episodes.length}) — ${pct}%`,
               pct,
+              true,
               true
             );
             const streamId = `${activeShow.streamBaseId}:${season}:${epNum}`;
@@ -1196,6 +1313,7 @@
               showStatus(
                 `Waiting 4.5s before next episode (${i + 1}/${episodes.length} done)...`,
                 Math.round(((i + 0.8) / episodes.length) * 100),
+                true,
                 true
               );
               await new Promise((rWait) => setTimeout(rWait, 4500));
@@ -1207,6 +1325,7 @@
           showStatus(
             `Completed 100%: cached ${cachedCount}/${episodes.length} episode(s) in "${getActiveCookie().name}".`,
             100,
+            false,
             false
           );
         } finally {
@@ -1227,7 +1346,7 @@
       const cardEl = document.getElementById(`card-${source}-${idx}`);
       cardEl?.classList.add("active-card");
 
-      showStatus(`Loading seasons for ${item.title}...`, 40, false);
+      showStatus(`Loading seasons for ${item.title}...`, 40, false, true);
       const imdbId = await resolveStreamId("series", item.tmdbId);
       activeShow = { ...item, streamBaseId: imdbId };
       selectedEpisodes.clear();
@@ -1256,7 +1375,7 @@
       `).join("");
 
       await loadSeasonEpisodes();
-      showStatus(`Loaded S${String(activeSeason).padStart(2, "0")} (100%).`, 100, false);
+      showStatus(`Loaded S${String(activeSeason).padStart(2, "0")} (100%).`, 100, false, false);
       drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -1345,13 +1464,13 @@
     async function extendCache(key, addMinutes, label) {
       await api("/api/cache/extend", { method: "POST", body: JSON.stringify({ key, addMinutes }) });
       await loadState();
-      showStatus(`Added +${label} to existing timer (100%).`, 100, false);
+      showStatus(`Added +${label} to existing timer (100%).`, 100, false, false);
     }
 
     async function deleteCache(key) {
       await api(`/api/cache/item?key=${encodeURIComponent(key)}`, { method: "DELETE" });
       await loadState();
-      showStatus("Removed cached entry (100%).", 100, false);
+      showStatus("Removed cached entry (100%).", 100, false, false);
     }
 
     function formatRemaining(expiresAt) {
@@ -1416,6 +1535,7 @@
       });
     }, 1000);
 
+    initSurfaceTheme();
     loadState();
     loadTrending();
   </script>
