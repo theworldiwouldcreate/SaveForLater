@@ -12,10 +12,10 @@
       --border: #2e2e38;
       --text: #f3f3f6;
       --muted: #9a9aa8;
-      --gold: #f5c451;
-      --lavender: #9ba8ff;
-      --teal: #12695e;
-      --teal-bright: #22b8a3;
+      --accent: #f5c451;
+      --accent-ink: #0e0e10;
+      --ok-green: #198754;
+      --ok-bright: #22b8a3;
       --danger: #e05252;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -52,7 +52,7 @@
       top: 0;
       z-index: 30;
       background: rgba(14, 14, 16, 0.96);
-      border-bottom: 2px solid var(--border);
+      border-bottom: 2px solid var(--accent);
       padding: 11px 14px;
       display: flex;
       align-items: center;
@@ -76,12 +76,11 @@
     .brand-mark {
       width: 16px;
       height: 16px;
-      background: var(--gold);
+      background: var(--accent);
       display: inline-block;
       flex-shrink: 0;
     }
 
-    /* Elevated, larger bottom navigation bar for easy thumb reach */
     .bottom-nav {
       position: fixed;
       bottom: 14px;
@@ -89,7 +88,7 @@
       right: 10px;
       z-index: 35;
       background: rgba(20, 20, 25, 0.98);
-      border: 2px solid var(--gold);
+      border: 2px solid var(--accent);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       height: 60px;
@@ -115,12 +114,12 @@
     }
 
     .bottom-nav button.active-tab {
-      background: var(--gold);
-      color: #0e0e10;
+      background: var(--accent);
+      color: var(--accent-ink);
       font-weight: 800;
     }
 
-    button, input {
+    button, input, select {
       font-family: inherit;
       color: var(--text);
       background: var(--surface-2);
@@ -146,21 +145,15 @@
     }
 
     button.primary {
-      background: var(--gold);
-      color: #0e0e10;
-      border-color: var(--gold);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
       font-weight: 800;
-    }
-
-    button.secondary {
-      background: var(--lavender);
-      color: #0e0e10;
-      border-color: var(--lavender);
-      font-weight: 700;
     }
 
     button.danger {
       border-color: var(--danger);
+      background: rgba(224, 82, 82, 0.16);
       color: #ff9c9c;
     }
 
@@ -194,7 +187,7 @@
       font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--gold);
+      color: var(--accent);
       font-weight: 800;
       margin: 0 0 10px;
     }
@@ -206,74 +199,37 @@
       align-items: center;
     }
 
-    /* Add-on Card Styled Like Reference Add-on Card */
-    .addon-card {
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .cookie-card {
       border: 1px solid var(--border);
       background: var(--surface-2);
       padding: 12px;
       margin-bottom: 10px;
     }
 
-    .addon-card.off {
-      opacity: 0.52;
+    .cookie-card.is-active {
+      border: 2px solid var(--accent);
     }
 
-    .addon-top {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .addon-logo {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 4px;
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.35);
       flex-shrink: 0;
-    }
-
-    .addon-logo-fallback {
-      width: 44px;
-      height: 44px;
-      background: var(--bg);
-      border: 1px solid var(--gold);
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    .addon-config-drawer {
-      display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-    }
-
-    .addon-config-drawer.open {
-      display: block;
-    }
-
-    .provider-group {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-
-    .provider-group-head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-weight: 700;
-      font-size: 0.86rem;
     }
 
     .chip-group {
@@ -283,54 +239,30 @@
     }
 
     .chip {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      background: var(--bg);
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
     }
 
     .chip.selected {
-      background: var(--gold);
-      color: #0e0e10;
-      border-color: var(--gold);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
       font-weight: 800;
     }
 
-    .chip.trusted {
-      background: rgba(18, 105, 94, 0.45);
-      border-color: var(--teal-bright);
-      color: #9ff5e8;
-    }
-
-    .chip.blocked {
-      background: rgba(224, 82, 82, 0.22);
-      border-color: var(--danger);
-      color: #ff9c9c;
-      text-decoration: line-through;
-    }
-
-    label.inline {
-      display: inline-flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      color: var(--text);
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-
-    /* Search Suggestions */
     .search-wrap {
       position: relative;
     }
 
     .suggestions-box {
       display: none;
-      border: 1px solid var(--gold);
+      border: 1px solid var(--accent);
       border-top: 0;
       background: var(--surface-2);
-      max-height: 260px;
+      max-height: 250px;
       overflow-y: auto;
     }
 
@@ -360,7 +292,6 @@
       background: var(--bg);
     }
 
-    /* Horizontal Trending Rows & Search Grid */
     .h-scroll-row {
       display: flex;
       gap: 10px;
@@ -392,7 +323,7 @@
     }
 
     .poster-card.active-card {
-      border: 2px solid var(--gold);
+      border: 2px solid var(--accent);
     }
 
     .poster-frame {
@@ -455,14 +386,13 @@
       width: 100%;
     }
 
-    /* Inline Seasons & Episodes Drawer */
     .drawer {
       display: none;
       opacity: 0;
       transform: translate3d(0, 8px, 0);
       transition: opacity 180ms var(--ease), transform 180ms var(--ease);
       background: var(--surface);
-      border: 2px solid var(--gold);
+      border: 2px solid var(--accent);
       padding: 12px;
       margin: 12px 0;
     }
@@ -504,9 +434,9 @@
     }
 
     .season-tile.active {
-      border-color: var(--gold);
-      background: rgba(245, 196, 81, 0.16);
-      color: var(--gold);
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent);
     }
 
     .season-tile img {
@@ -562,26 +492,25 @@
     }
 
     .ep-card.selected {
-      border-color: var(--gold);
-      background: rgba(245, 196, 81, 0.18);
-      color: var(--gold);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .ep-card.cached {
-      border-color: var(--teal-bright);
-      background: rgba(18, 105, 94, 0.32);
+      border-color: var(--ok-bright);
     }
 
-    /* In-app progress & toast banner (replaces browser popups) */
+    /* Universal Green Caching Banner */
     .status-banner {
-      background: var(--surface-2);
-      border: 2px solid var(--teal-bright);
+      background: #0f291e;
+      border: 2px solid var(--ok-bright);
       padding: 10px 12px;
       margin-bottom: 12px;
       display: none;
       flex-direction: column;
       gap: 8px;
       font-size: 0.86rem;
+      color: #c8f7e4;
     }
 
     .status-banner.open {
@@ -598,7 +527,7 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--teal-bright);
+      background: var(--ok-bright);
       transition: width 180ms var(--ease);
     }
 
@@ -615,7 +544,7 @@
       font-size: 0.68rem;
       border: 1px solid var(--border);
       background: var(--bg);
-      color: var(--lavender);
+      color: var(--accent);
     }
 
     .modal-backdrop {
@@ -635,22 +564,23 @@
 
     .modal-box {
       width: 100%;
-      max-width: 620px;
+      max-width: 560px;
       max-height: 85vh;
       overflow-y: auto;
       background: var(--surface);
-      border: 2px solid var(--gold);
+      border: 2px solid var(--accent);
       padding: 14px;
     }
   </style>
 </head>
 <body>
   <header>
-    <button class="brand" onclick="switchView('addons')" title="Go to Home">
+    <button class="brand" onclick="switchView('cookies')" title="Go to Cookie Vaults">
       <span class="brand-mark"></span>
       <span>SaveForLater?</span>
+      <span id="active-cookie-pill" class="pill mono">world</span>
     </button>
-    <button id="copy-manifest-btn" class="secondary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+    <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
   </header>
 
   <main>
@@ -664,48 +594,60 @@
       </div>
     </div>
 
-    <!-- VIEW 1: ADD-ONS & RULES -->
-    <section id="view-addons" class="view active">
+    <!-- VIEW 1: COOKIE VAULTS & FORMATTER -->
+    <section id="view-cookies" class="view active">
       <div class="panel">
-        <div class="panel-title">Add Upstream Stremio Add-on</div>
+        <div class="panel-title">Add ShowBox / FebBox UI Cookie</div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <label>
+            Custom Cookie Name
+            <input id="new-cookie-name" type="text" placeholder="e.g. world" />
+          </label>
+          <label>
+            Universal App Color
+            <input id="new-cookie-color" type="color" value="#f5c451" style="height:38px; padding:2px;" />
+          </label>
+          <label>
+            Formatter Style for This Cookie
+            <select id="new-cookie-formatter">
+              <option value="pawplay">PawPlay</option>
+              <option value="nexus">Nexus</option>
+              <option value="rb3">RB3</option>
+              <option value="cinema">Cinema</option>
+            </select>
+          </label>
+          <label>
+            FebBox UI Cookie (ui=...)
+            <input id="new-cookie-token" type="password" placeholder="Paste ui token or JWT" />
+          </label>
+        </div>
+        <button class="primary" onclick="addCookieVault()">Save Cookie Vault</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Saved Cookies (Select Active Vault)</div>
+        <div id="cookie-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Cache &amp; Stream Preferences</div>
         <div class="row">
-          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:200px;" />
-          <button class="primary" onclick="addAddonFromInput()">Add Add-on</button>
+          <label style="flex-direction:row; align-items:center; gap:8px; color:var(--text); cursor:pointer;">
+            <input id="set-1080p-series" type="checkbox" onchange="savePrefs()" />
+            Prefer 1080p HLS for series
+          </label>
+          <label style="flex-direction:row; align-items:center; gap:8px; color:var(--text); cursor:pointer;">
+            <input id="set-compact-org" type="checkbox" onchange="savePrefs()" />
+            Allow compact ORG on short timers (&le;2h)
+          </label>
         </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">Saved Add-ons (Priority Top to Bottom)</div>
-        <div id="addon-list"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">Cache Timer &amp; Stream Filter Presets</div>
-
-        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">DEFAULT CACHE TIMER</div>
-        <div id="ttl-chips" class="chip-group" style="margin-bottom:12px;"></div>
-
-        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">TV EPISODE MAX FILE SIZE</div>
-        <div id="size-chips" class="chip-group" style="margin-bottom:12px;"></div>
-
-        <div class="row" style="margin-bottom:14px;">
-          <label class="inline"><input id="set-720p-cap" type="checkbox" onchange="saveSettings()" /> Series: keep up to 720p only</label>
-          <label class="inline"><input id="set-fallback-low" type="checkbox" onchange="saveSettings()" /> Fallback to other resolutions if needed</label>
-          <label class="inline"><input id="set-liveness" type="checkbox" onchange="saveSettings()" /> Strict URL check before saving</label>
-        </div>
-
-        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-          <span style="font-size:0.78rem; color:var(--muted);">PROVIDERS BY ADD-ON (TAP: NEUTRAL → TRUSTED ★ → BLOCKED ✕)</span>
-          <button onclick="scanAddonProviders()">Scan Providers</button>
-        </div>
-        <div id="provider-groups"></div>
       </div>
     </section>
 
     <!-- VIEW 2: SEARCH & TRENDING -->
     <section id="view-search" class="view">
       <div class="panel">
-        <div class="panel-title">Search Movies &amp; TV Shows</div>
+        <div class="panel-title">Search Movies &amp; TV Shows (<span id="search-cookie-label" class="mono">world</span>)</div>
         <div class="search-wrap">
           <div class="row">
             <input id="tmdb-query" type="text" placeholder="Type title for suggestions..." style="flex:1; min-width:180px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
@@ -717,7 +659,6 @@
         <div id="search-results" class="poster-grid"></div>
       </div>
 
-      <!-- INLINE SEASONS & EPISODES DRAWER -->
       <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
         <div class="drawer-header">
           <div>
@@ -742,12 +683,10 @@
         </div>
 
         <div class="row" style="margin-top:12px;">
-          <button id="cache-eps-btn" class="primary" onclick="cacheSelectedEpisodes(true)">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
-          <button class="secondary" onclick="cacheSelectedEpisodes(false)">Manual Pick (1st)</button>
+          <button id="cache-eps-btn" class="primary" onclick="promptTimerForEpisodes()">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
         </div>
       </aside>
 
-      <!-- TRENDING ROWS -->
       <div id="trending-section">
         <div class="panel">
           <div class="panel-title">Trending Movies (20)</div>
@@ -764,42 +703,79 @@
     <!-- VIEW 3: CACHED LINKS -->
     <section id="view-cache" class="view">
       <div class="panel">
-        <div class="panel-title">Active Cached Links (Links &amp; Metadata Only)</div>
+        <div class="panel-title">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">world</span>)</div>
         <div id="cached-list"></div>
       </div>
     </section>
   </main>
 
-  <!-- ELEVATED BOTTOM NAVIGATION BAR -->
-  <nav class="bottom-nav" aria-label="Primary Navigation">
-    <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons</button>
-    <button id="tab-search" onclick="switchView('search')">Search</button>
-    <button id="tab-cache" onclick="switchView('cache')">Cached (<span id="cache-count" class="mono">0</span>)</button>
-  </nav>
-
-  <!-- MANUAL PICK MODAL -->
-  <div id="manual-modal" class="modal-backdrop">
+  <!-- MANDATORY TIMER PICKER MODAL (20m TO 7d) -->
+  <div id="timer-modal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="panel-title" id="modal-title">Select Links to Cache</div>
-      <div id="modal-links"></div>
-      <div class="row" style="margin-top:12px; justify-content:flex-end;">
-        <button onclick="closeManualModal()">Cancel</button>
-        <button class="primary" onclick="confirmManualSave()">Save Selected</button>
+      <div class="panel-title" id="timer-modal-title">Choose Cache Duration First</div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        20m–2h allows compact ORG + HLS; longer timers keep durable HLS links.
+      </div>
+      <div class="chip-group" style="margin-bottom:14px;">
+        <button class="chip mono" onclick="confirmTimerChoice(20)">20m</button>
+        <button class="chip mono" onclick="confirmTimerChoice(60)">1h</button>
+        <button class="chip mono" onclick="confirmTimerChoice(120)">2h</button>
+        <button class="chip mono" onclick="confirmTimerChoice(360)">6h</button>
+        <button class="chip mono" onclick="confirmTimerChoice(720)">12h</button>
+        <button class="chip mono" onclick="confirmTimerChoice(1440)">24h</button>
+        <button class="chip mono" onclick="confirmTimerChoice(4320)">3d</button>
+        <button class="chip mono" onclick="confirmTimerChoice(10080)">7d</button>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button onclick="closeTimerModal()">Cancel</button>
       </div>
     </div>
   </div>
 
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button id="tab-cookies" class="active-tab" onclick="switchView('cookies')">Cookies</button>
+    <button id="tab-search" onclick="switchView('search')">Search</button>
+    <button id="tab-cache" onclick="switchView('cache')">Cached (<span id="cache-count" class="mono">0</span>)</button>
+  </nav>
+
   <script>
-    let state = { addons: [], settings: {}, cached: [] };
+    let state = {
+      cookies: [],
+      activeCookieId: "world",
+      settings: { prefer1080pSeries: false, allowCompactOrgShort: true },
+      cached: []
+    };
     let trendingData = { movies: [], shows: [] };
     let searchItems = [];
     let activeShow = null;
     let activeSeason = 1;
     let selectedEpisodes = new Set();
     let queueAbort = false;
-    let manualContext = null;
+    let pendingCacheAction = null;
     let suggestTimer = null;
     let bannerHideTimer = null;
+
+    function getActiveCookie() {
+      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#f5c451", formatter: "pawplay" };
+    }
+
+    function applyCookieTheme() {
+      const c = getActiveCookie();
+      const hex = c.color || "#f5c451";
+      document.documentElement.style.setProperty("--accent", hex);
+
+      // Compute high-contrast ink (dark for bright colors, light for dark colors)
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16) || 245;
+      const g = parseInt(clean.slice(2, 4), 16) || 196;
+      const b = parseInt(clean.slice(4, 6), 16) || 81;
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      document.documentElement.style.setProperty("--accent-ink", lum > 0.52 ? "#0e0e10" : "#f5f5f7");
+
+      document.getElementById("active-cookie-pill").textContent = c.name;
+      document.getElementById("search-cookie-label").textContent = c.name;
+      document.getElementById("cache-cookie-label").textContent = c.name;
+    }
 
     function showStatus(msg, pct = null, allowStop = false) {
       clearTimeout(bannerHideTimer);
@@ -814,9 +790,7 @@
         fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       }
       if (!allowStop) {
-        bannerHideTimer = setTimeout(() => {
-          banner.classList.remove("open");
-        }, 3800);
+        bannerHideTimer = setTimeout(() => banner.classList.remove("open"), 4000);
       }
     }
 
@@ -838,7 +812,7 @@
     async function api(path, opts = {}) {
       const res = await fetch(path, {
         headers: { "Content-Type": "application/json" },
-        ...opts
+        ...opts,
       });
       return res.json();
     }
@@ -846,248 +820,130 @@
     function copyManifestUrl() {
       const url = `${location.origin}/manifest.json`;
       navigator.clipboard?.writeText(url);
-      const btn = document.getElementById("copy-manifest-btn");
-      const prev = btn.textContent;
-      btn.textContent = "Copied!";
       showStatus(`Manifest URL copied: ${url}`, 100, false);
-      setTimeout(() => { btn.textContent = prev; }, 1600);
     }
 
     async function loadState() {
       const data = await api("/api/state");
-      state = data;
-      renderAddons();
-      renderRulesUI();
+      state = {
+        cookies: Array.isArray(data.cookies) ? data.cookies : [],
+        activeCookieId: data.activeCookieId || "world",
+        settings: { prefer1080pSeries: false, allowCompactOrgShort: true, ...(data.settings || {}) },
+        cached: Array.isArray(data.cached) ? data.cached : [],
+      };
+      applyCookieTheme();
+      renderCookies();
+      renderPrefs();
       renderCached();
     }
 
+    function renderPrefs() {
+      document.getElementById("set-1080p-series").checked = Boolean(state.settings.prefer1080pSeries);
+      document.getElementById("set-compact-org").checked = Boolean(state.settings.allowCompactOrgShort);
+    }
+
+    async function savePrefs() {
+      state.settings.prefer1080pSeries = document.getElementById("set-1080p-series").checked;
+      state.settings.allowCompactOrgShort = document.getElementById("set-compact-org").checked;
+      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: state.settings }) });
+      showStatus("Preferences saved (100%).", 100, false);
+    }
+
+    function renderCookies() {
+      const box = document.getElementById("cookie-list");
+      box.innerHTML = (state.cookies || []).map((c, idx) => {
+        const isActive = c.id === state.activeCookieId;
+        return `
+          <div class="cookie-card ${isActive ? "is-active" : ""}">
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <span class="color-dot" style="background:${escapeAttr(c.color || "#f5c451")};"></span>
+                <strong>${escapeHtml(c.name)}</strong>
+                <span class="pill mono">${escapeHtml(c.formatter || "pawplay")}</span>
+                <span class="pill mono">${c.uiCookie ? "TOKEN SET" : "NO TOKEN"}</span>
+                ${isActive ? `<span class="pill mono">ACTIVE</span>` : ""}
+              </div>
+              <div class="row">
+                ${!isActive ? `<button class="primary" onclick="selectCookieVault('${escapeAttr(c.id)}')">Select</button>` : ""}
+                <button class="danger" onclick="deleteCookieVault(${idx})">Del</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function addCookieVault() {
+      const nameInput = document.getElementById("new-cookie-name");
+      const colorInput = document.getElementById("new-cookie-color");
+      const fmtInput = document.getElementById("new-cookie-formatter");
+      const tokenInput = document.getElementById("new-cookie-token");
+
+      const name = nameInput.value.trim();
+      const uiCookie = tokenInput.value.trim();
+      if (!name || !uiCookie) {
+        showStatus("Enter both a cookie name and a UI token.", 100, false);
+        return;
+      }
+
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36);
+      const nextCookies = [
+        ...state.cookies,
+        {
+          id: slug,
+          name,
+          color: colorInput.value || "#f5c451",
+          formatter: fmtInput.value || "pawplay",
+          uiCookie,
+          enabled: true,
+        },
+      ];
+
+      showStatus("Saving cookie vault...", 50, false);
+      const res = await api("/api/cookies", { method: "PUT", body: JSON.stringify({ cookies: nextCookies }) });
+      state.cookies = res.cookies || nextCookies;
+      nameInput.value = "";
+      tokenInput.value = "";
+      await selectCookieVault(slug);
+      showStatus(`Saved cookie vault "${name}" (100%).`, 100, false);
+    }
+
+    async function selectCookieVault(cookieId) {
+      const res = await api("/api/cookies/active", {
+        method: "POST",
+        body: JSON.stringify({ activeCookieId: cookieId }),
+      });
+      state.activeCookieId = res.activeCookieId || cookieId;
+      state.cached = res.cached || [];
+      // Reset search and open episode drawer when switching cookies
+      clearSearchAll(true);
+      applyCookieTheme();
+      renderCookies();
+      renderCached();
+      showStatus(`Switched active vault to "${getActiveCookie().name}" — search reset.`, 100, false);
+    }
+
+    async function deleteCookieVault(idx) {
+      if (state.cookies.length <= 1) {
+        showStatus("Keep at least one cookie vault.", 100, false);
+        return;
+      }
+      const nextCookies = [...state.cookies];
+      nextCookies.splice(idx, 1);
+      const res = await api("/api/cookies", { method: "PUT", body: JSON.stringify({ cookies: nextCookies }) });
+      state.cookies = res.cookies || nextCookies;
+      state.activeCookieId = res.activeCookieId || state.cookies[0].id;
+      clearSearchAll(true);
+      await loadState();
+      showStatus("Removed cookie vault (100%).", 100, false);
+    }
+
+    // --- Search & Trending ---
     async function loadTrending() {
       const data = await api("/api/tmdb/trending");
       trendingData = { movies: data.movies || [], shows: data.shows || [] };
       renderPosterList("trending-movies", trendingData.movies, "tmovie");
       renderPosterList("trending-shows", trendingData.shows, "tshow");
-    }
-
-    function renderRulesUI() {
-      const s = state.settings || {};
-      const ttlOptions = [20, 40, 60, 90, 120];
-      document.getElementById("ttl-chips").innerHTML = ttlOptions.map((m) => `
-        <button class="chip mono ${(s.defaultTtlMinutes || 60) === m ? "selected" : ""}" onclick="setTtlPreset(${m})">${m} min</button>
-      `).join("");
-
-      const sizeOptions = [
-        { label: "400 MB", val: 400 },
-        { label: "600 MB", val: 600 },
-        { label: "800 MB", val: 800 },
-        { label: "1.2 GB", val: 1200 },
-        { label: "No Limit", val: 0 }
-      ];
-      document.getElementById("size-chips").innerHTML = sizeOptions.map((o) => `
-        <button class="chip mono ${(s.tvMaxSizeMb ?? 0) === o.val ? "selected" : ""}" onclick="setSizePreset(${o.val})">${o.label}</button>
-      `).join("");
-
-      document.getElementById("set-720p-cap").checked = Boolean(s.capSeriesAt720p);
-      document.getElementById("set-fallback-low").checked = Boolean(s.fallbackLowRes);
-      document.getElementById("set-liveness").checked = Boolean(s.checkLiveness);
-
-      const trusted = new Set((s.trustedProviders || []).map((x) => x.toLowerCase()));
-      const blocked = new Set((s.blockedProviders || []).map((x) => x.toLowerCase()));
-
-      const groupsBox = document.getElementById("provider-groups");
-      const addonsWithProviders = (state.addons || []).filter((a) => Array.isArray(a.providers) && a.providers.length > 0);
-
-      if (!addonsWithProviders.length) {
-        groupsBox.innerHTML = `<div style="font-size:0.8rem; color:var(--muted);">Tap "Scan Providers" to group providers under each add-on with its logo.</div>`;
-        return;
-      }
-
-      groupsBox.innerHTML = addonsWithProviders.map((addon) => `
-        <div class="provider-group">
-          <div class="provider-group-head">
-            ${renderAddonLogoHtml(addon, 24)}
-            <span>${escapeHtml(addon.name)}</span>
-          </div>
-          <div class="chip-group">
-            ${addon.providers.map((p) => {
-              const low = p.toLowerCase();
-              let cls = "chip";
-              let badge = "";
-              if (trusted.has(low)) { cls += " trusted"; badge = " ★"; }
-              else if (blocked.has(low)) { cls += " blocked"; badge = " ✕"; }
-              return `<button class="${cls}" onclick="cycleProviderState('${escapeAttr(p)}')">${escapeHtml(p)}${badge}</button>`;
-            }).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    async function setTtlPreset(mins) {
-      state.settings.defaultTtlMinutes = mins;
-      renderRulesUI();
-      await saveSettings();
-    }
-
-    async function setSizePreset(mb) {
-      state.settings.tvMaxSizeMb = mb;
-      renderRulesUI();
-      await saveSettings();
-    }
-
-    async function cycleProviderState(providerName) {
-      const low = providerName.toLowerCase();
-      const trusted = new Set((state.settings.trustedProviders || []).map((x) => x.toLowerCase()));
-      const blocked = new Set((state.settings.blockedProviders || []).map((x) => x.toLowerCase()));
-
-      if (!trusted.has(low) && !blocked.has(low)) {
-        trusted.add(low);
-      } else if (trusted.has(low)) {
-        trusted.delete(low);
-        blocked.add(low);
-      } else {
-        blocked.delete(low);
-      }
-
-      state.settings.trustedProviders = [...trusted];
-      state.settings.blockedProviders = [...blocked];
-      renderRulesUI();
-      await saveSettings();
-    }
-
-    async function scanAddonProviders() {
-      showStatus("Scanning enabled add-ons for providers...", 45, false);
-      const res = await api("/api/addons/discover-providers", { method: "POST" });
-      if (Array.isArray(res.addons)) {
-        state.addons = res.addons;
-      }
-      renderRulesUI();
-      showStatus("Provider scan complete (100%).", 100, false);
-    }
-
-    async function saveSettings() {
-      state.settings.capSeriesAt720p = document.getElementById("set-720p-cap").checked;
-      state.settings.fallbackLowRes = document.getElementById("set-fallback-low").checked;
-      state.settings.checkLiveness = document.getElementById("set-liveness").checked;
-      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: state.settings }) });
-    }
-
-    async function addAddonFromInput() {
-      const input = document.getElementById("new-addon-url");
-      const raw = input.value.trim();
-      if (!raw) return;
-      showStatus("Inspecting manifest...", 40, false);
-      const info = await api("/api/addons/inspect", { method: "POST", body: JSON.stringify({ manifestUrl: raw }) });
-      if (info.error) {
-        showStatus(`Error: ${info.error}`, 100, false);
-        return;
-      }
-
-      const nextPriority = state.addons.length + 1;
-      state.addons.push({
-        id: info.id + "-" + Date.now().toString(36),
-        name: info.name,
-        logo: info.logo || "",
-        version: info.version || "1.0.0",
-        types: info.types || ["movie", "series"],
-        resources: info.resources || ["stream"],
-        manifestUrl: info.manifestUrl,
-        enabled: true,
-        priority: nextPriority,
-        timeoutMs: 7000,
-        maxLinksPerItem: 5,
-        providers: []
-      });
-      await persistAddons();
-      input.value = "";
-      renderAddons();
-      showStatus(`Added ${info.name} (100%).`, 100, false);
-    }
-
-    async function persistAddons() {
-      state.addons.forEach((a, idx) => { a.priority = idx + 1; });
-      await api("/api/addons", { method: "PUT", body: JSON.stringify({ addons: state.addons }) });
-    }
-
-    async function toggleAddon(idx) {
-      state.addons[idx].enabled = !state.addons[idx].enabled;
-      await persistAddons();
-      renderAddons();
-      renderRulesUI();
-    }
-
-    function toggleAddonConfig(idx) {
-      document.getElementById(`addon-cfg-${idx}`)?.classList.toggle("open");
-    }
-
-    async function setAddonMaxLinks(idx, count) {
-      state.addons[idx].maxLinksPerItem = count;
-      await persistAddons();
-      renderAddons();
-    }
-
-    async function moveAddon(idx, delta) {
-      const target = idx + delta;
-      if (target < 0 || target >= state.addons.length) return;
-      const temp = state.addons[idx];
-      state.addons[idx] = state.addons[target];
-      state.addons[target] = temp;
-      await persistAddons();
-      renderAddons();
-      renderRulesUI();
-    }
-
-    async function removeAddon(idx) {
-      state.addons.splice(idx, 1);
-      await persistAddons();
-      renderAddons();
-      renderRulesUI();
-    }
-
-    function renderAddonLogoHtml(addon, size = 44) {
-      if (addon.logo) {
-        return `<img class="addon-logo" style="width:${size}px;height:${size}px;" src="${escapeAttr(addon.logo)}" alt="" loading="lazy" />`;
-      }
-      const ch = (addon.name || "A").slice(0, 1).toUpperCase();
-      return `<div class="addon-logo-fallback" style="width:${size}px;height:${size}px;">${escapeHtml(ch)}</div>`;
-    }
-
-    function renderAddons() {
-      const box = document.getElementById("addon-list");
-      if (!state.addons.length) {
-        box.innerHTML = `<div style="color:var(--muted);">No upstream add-ons added yet.</div>`;
-        return;
-      }
-      box.innerHTML = state.addons.map((a, i) => `
-        <div class="addon-card ${a.enabled ? "" : "off"}">
-          <div class="addon-top">
-            ${renderAddonLogoHtml(a, 44)}
-            <div style="flex:1; min-width:0;">
-              <div style="font-weight:800; font-size:0.95rem;">
-                <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
-              </div>
-              <div class="row" style="margin-top:4px; gap:4px;">
-                <span class="pill mono">V${escapeHtml(a.version || "1.0.0")}</span>
-                ${(a.types || []).map((t) => `<span class="pill mono">${escapeHtml(String(t).toUpperCase())}</span>`).join("")}
-                <span class="pill mono" style="color:var(--gold);">MAX ${a.maxLinksPerItem || 5} LINKS</span>
-              </div>
-            </div>
-          </div>
-          <div class="row">
-            <button onclick="moveAddon(${i}, -1)">↑</button>
-            <button onclick="moveAddon(${i}, 1)">↓</button>
-            <button onclick="toggleAddon(${i})">${a.enabled ? "ON" : "OFF"}</button>
-            <button onclick="toggleAddonConfig(${i})">Config</button>
-            <button class="danger" onclick="removeAddon(${i})">Del</button>
-          </div>
-          <div id="addon-cfg-${i}" class="addon-config-drawer">
-            <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">MAX CACHED LINKS PER ITEM</div>
-            <div class="chip-group">
-              ${[2, 3, 5, 8].map((n) => `
-                <button class="chip mono ${(a.maxLinksPerItem || 5) === n ? "selected" : ""}" onclick="setAddonMaxLinks(${i}, ${n})">${n} links</button>
-              `).join("")}
-            </div>
-          </div>
-        </div>
-      `).join("");
     }
 
     function handleSearchInput() {
@@ -1108,7 +964,7 @@
         window._suggestItems = results;
         sBox.innerHTML = results.map((r, idx) => `
           <button class="suggestion-row" onclick="pickSuggestion(${idx})">
-            ${r.posterPath ? `<img src="${r.posterPath}" alt="" />` : `<div style="width:30px;height:45px;background:var(--bg);"></div>`}
+            ${r.poster ? `<img src="${r.poster}" alt="" />` : `<div style="width:30px;height:45px;background:var(--bg);"></div>`}
             <div style="flex:1; overflow:hidden;">
               <div style="font-weight:700; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.title)}</div>
               <div class="mono" style="font-size:0.72rem; color:var(--muted);">${r.mediaType === "series" ? "TV" : "MOVIE"} · ${r.year || "—"}</div>
@@ -1132,9 +988,7 @@
     }
 
     function clearSearchAll(clearInput = true) {
-      if (clearInput) {
-        document.getElementById("tmdb-query").value = "";
-      }
+      if (clearInput) document.getElementById("tmdb-query").value = "";
       document.getElementById("suggestions-box").classList.remove("open");
       document.getElementById("search-results").innerHTML = "";
       searchItems = [];
@@ -1149,15 +1003,11 @@
         return;
       }
       closeEpisodesDrawer();
-      showStatus(`Searching TMDB for "${q}"...`, 50, false);
+      showStatus(`Searching "${q}"...`, 50, false);
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
-      if (data.error) {
-        showStatus(`Error: ${data.error}`, 100, false);
-        return;
-      }
       searchItems = data.results || [];
       renderPosterList("search-results", searchItems, "search");
-      showStatus(`Found ${searchItems.length} result(s) (100%).`, 100, false);
+      showStatus(`Found ${searchItems.length} title(s) (100%).`, 100, false);
     }
 
     function getListBySource(source) {
@@ -1172,8 +1022,8 @@
       container.innerHTML = items.map((item, idx) => `
         <div class="poster-card" id="card-${source}-${idx}">
           <div class="poster-frame">
-            ${item.posterPath
-              ? `<img src="${item.posterPath}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+            ${item.poster
+              ? `<img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" />`
               : `<div class="poster-placeholder mono">NO POSTER</div>`
             }
           </div>
@@ -1181,12 +1031,12 @@
             <div class="poster-meta">
               <span class="pill mono">${item.mediaType === "series" ? "TV" : "MOVIE"}</span>
               <span class="mono" style="color:var(--muted);">${item.year || "—"}</span>
-              ${item.rating ? `<span class="mono" style="color:var(--gold);">★ ${item.rating}</span>` : ""}
+              ${item.rating ? `<span class="mono" style="color:var(--accent);">★ ${item.rating}</span>` : ""}
             </div>
             <div class="poster-title">${escapeHtml(item.title)}</div>
             <div class="poster-actions">
               ${item.mediaType === "movie"
-                ? `<button id="btn-${source}-${idx}" class="primary" onclick="cacheMovie('${source}', ${idx}, true)">Cache Movie</button><button onclick="cacheMovie('${source}', ${idx}, false)">Manual Pick</button>`
+                ? `<button id="btn-${source}-${idx}" class="primary" onclick="promptTimerForMovie('${source}', ${idx})">Cache Movie</button>`
                 : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
               }
             </div>
@@ -1200,48 +1050,128 @@
       return ext.imdbId || `tmdb:${tmdbId}`;
     }
 
-    async function cacheMovie(source, idx, autoPick = true) {
+    // --- Mandatory Timer Picker (20m to 7d) ---
+    function promptTimerForMovie(source, idx) {
       const item = getListBySource(source)[idx];
       if (!item) return;
-      const btn = document.getElementById(`btn-${source}-${idx}`);
-      if (btn) btn.disabled = true;
-      showStatus(`Caching ${item.title}...`, 40, false);
+      pendingCacheAction = { kind: "movie", source, idx, item };
+      document.getElementById("timer-modal-title").textContent = `Cache Duration: ${item.title}`;
+      document.getElementById("timer-modal").classList.add("open");
+    }
 
-      try {
-        const streamId = await resolveStreamId("movie", item.tmdbId);
-        const res = await api("/api/cache/fetch", {
-          method: "POST",
-          body: JSON.stringify({
-            type: "movie",
-            streamId,
-            label: `${item.title} (${item.year || ""})`,
-            tmdbId: item.tmdbId,
-            autoPick
-          })
-        });
-        if (!autoPick) {
-          showStatus("Ready to pick links (100%).", 100, false);
-          openManualModal({
-            type: "movie",
-            streamId,
-            label: `${item.title} (${item.year || ""})`,
-            tmdbId: item.tmdbId,
-            candidates: res.candidates || []
+    function promptTimerForEpisodes() {
+      if (!activeShow || selectedEpisodes.size === 0) return;
+      const list = [...selectedEpisodes].sort((a, b) => a - b);
+      pendingCacheAction = { kind: "episodes", season: activeSeason, episodes: list };
+      document.getElementById("timer-modal-title").textContent = `Cache Duration (${list.length} ep)`;
+      document.getElementById("timer-modal").classList.add("open");
+    }
+
+    function closeTimerModal() {
+      document.getElementById("timer-modal").classList.remove("open");
+      pendingCacheAction = null;
+    }
+
+    async function confirmTimerChoice(ttlMinutes) {
+      const action = pendingCacheAction;
+      closeTimerModal();
+      if (!action) return;
+
+      if (action.kind === "movie") {
+        const { source, idx, item } = action;
+        const btn = document.getElementById(`btn-${source}-${idx}`);
+        if (btn) btn.disabled = true;
+        showStatus(`Fetching ShowBox/FebBox links for ${item.title} (${ttlMinutes}m)...`, 45, false);
+        try {
+          const streamId = await resolveStreamId("movie", item.tmdbId);
+          const res = await api("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify({
+              cookieId: state.activeCookieId,
+              type: "movie",
+              streamId,
+              label: `${item.title} (${item.year || ""})`,
+              tmdbId: item.tmdbId,
+              ttlMinutes,
+              autoPick: true,
+            }),
           });
-        } else {
           await loadState();
           if (res.saved) {
             if (btn) btn.textContent = `Cached (${res.count}) · 100%`;
             showStatus(`Cached ${res.count} link(s) for ${item.title} — 100% done.`, 100, false);
           } else {
-            showStatus(`No streams returned for ${item.title} — try Manual Pick.`, 100, false);
+            showStatus(res.error || `No links found for ${item.title}.`, 100, false);
           }
+        } finally {
+          if (btn) btn.disabled = false;
         }
-      } finally {
-        if (btn) btn.disabled = false;
+        return;
+      }
+
+      if (action.kind === "episodes" && activeShow) {
+        const { season, episodes } = action;
+        const btn = document.getElementById("cache-eps-btn");
+        if (btn) btn.disabled = true;
+        queueAbort = false;
+        let cachedCount = 0;
+
+        try {
+          for (let i = 0; i < episodes.length; i++) {
+            if (queueAbort) break;
+            const epNum = episodes[i];
+            const pct = Math.round(((i + 0.5) / episodes.length) * 100);
+            showStatus(
+              `Caching ${activeShow.title} S${String(season).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${episodes.length}) — ${pct}%`,
+              pct,
+              true
+            );
+            const streamId = `${activeShow.streamBaseId}:${season}:${epNum}`;
+            const r = await api("/api/cache/fetch", {
+              method: "POST",
+              body: JSON.stringify({
+                cookieId: state.activeCookieId,
+                type: "series",
+                streamId,
+                label: `${activeShow.title} S${String(season).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`,
+                tmdbId: activeShow.tmdbId,
+                season,
+                episode: epNum,
+                ttlMinutes,
+                autoPick: true,
+              }),
+            });
+            if (r.saved) cachedCount += 1;
+
+            // 4.5s timeout between episodes before caching next episode
+            if (i < episodes.length - 1 && !queueAbort) {
+              showStatus(
+                `Waiting 4.5s before next episode (${i + 1}/${episodes.length} done)...`,
+                Math.round(((i + 0.8) / episodes.length) * 100),
+                true
+              );
+              await new Promise((rWait) => setTimeout(rWait, 4500));
+            }
+          }
+
+          await loadState();
+          await loadSeasonEpisodes();
+          showStatus(
+            `Completed 100%: cached ${cachedCount}/${episodes.length} episode(s) in "${getActiveCookie().name}".`,
+            100,
+            false
+          );
+        } finally {
+          if (btn) btn.disabled = false;
+        }
       }
     }
 
+    function stopBatchQueue() {
+      queueAbort = true;
+    }
+
+    // --- Seasons & Episodes Drawer ---
     async function openEpisodesDrawer(source, idx) {
       const item = getListBySource(source)[idx];
       if (!item) return;
@@ -1250,7 +1180,7 @@
       const cardEl = document.getElementById(`card-${source}-${idx}`);
       cardEl?.classList.add("active-card");
 
-      showStatus(`Loading seasons for ${item.title}...`, 35, false);
+      showStatus(`Loading seasons for ${item.title}...`, 40, false);
       const imdbId = await resolveStreamId("series", item.tmdbId);
       activeShow = { ...item, streamBaseId: imdbId };
       selectedEpisodes.clear();
@@ -1267,13 +1197,13 @@
       document.getElementById("drawer-show-title").textContent = `${item.title} (${item.year || "TV"})`;
 
       const details = await api(`/api/tmdb/tv/${item.tmdbId}`);
-      const seasons = details.seasons || [{ seasonNumber: 1, name: "Season 1", posterPath: "" }];
+      const seasons = details.seasons || [{ seasonNumber: 1, name: "Season 1", poster: "" }];
       activeSeason = seasons[0].seasonNumber;
 
       const row = document.getElementById("season-row");
       row.innerHTML = seasons.map((s) => `
         <button class="season-tile mono ${s.seasonNumber === activeSeason ? "active" : ""}" data-season="${s.seasonNumber}" onclick="selectSeasonTab(${s.seasonNumber})">
-          ${s.posterPath ? `<img src="${s.posterPath}" alt="${escapeAttr(s.name)}" loading="lazy" />` : `<div class="ep-still-empty">S${s.seasonNumber}</div>`}
+          ${s.poster ? `<img src="${s.poster}" alt="${escapeAttr(s.name)}" loading="lazy" />` : `<div class="ep-still-empty">S${s.seasonNumber}</div>`}
           <div>S${String(s.seasonNumber).padStart(2, "0")}</div>
         </button>
       `).join("");
@@ -1284,8 +1214,7 @@
     }
 
     function closeEpisodesDrawer() {
-      const drawer = document.getElementById("episodes-drawer");
-      drawer.classList.remove("open");
+      document.getElementById("episodes-drawer").classList.remove("open");
       document.querySelectorAll(".poster-card").forEach((c) => c.classList.remove("active-card"));
       activeShow = null;
       selectedEpisodes.clear();
@@ -1311,12 +1240,12 @@
 
       grid.innerHTML = (data.episodes || []).map((ep) => {
         const epId = `${activeShow.streamBaseId}:${activeSeason}:${ep.episodeNumber}`;
-        const isCached = cachedKeys.has(`cache:series:${encodeURIComponent(epId)}`);
+        const isCached = cachedKeys.has(`cache:${encodeURIComponent(state.activeCookieId)}:series:${encodeURIComponent(epId)}`);
         const isSel = selectedEpisodes.has(ep.episodeNumber);
         return `
           <button id="ep-cell-${ep.episodeNumber}" data-ep="${ep.episodeNumber}" class="ep-card ${isCached ? "cached" : ""} ${isSel ? "selected" : ""}" onclick="toggleEpisode(${ep.episodeNumber})">
-            ${ep.stillPath
-              ? `<img src="${ep.stillPath}" alt="E${ep.episodeNumber}" loading="lazy" />`
+            ${ep.still
+              ? `<img src="${ep.still}" alt="E${ep.episodeNumber}" loading="lazy" />`
               : `<div class="ep-still-empty mono">E${String(ep.episodeNumber).padStart(2, "0")}</div>`
             }
             <div class="mono" style="font-size:0.75rem; font-weight:700;">E${String(ep.episodeNumber).padStart(2, "0")}</div>
@@ -1366,146 +1295,27 @@
       document.getElementById("selected-ep-count").textContent = selectedEpisodes.size;
     }
 
-    function stopBatchQueue() {
-      queueAbort = true;
-    }
-
-    async function cacheSelectedEpisodes(autoPick = true) {
-      if (!activeShow || selectedEpisodes.size === 0) return;
-      const list = [...selectedEpisodes].sort((a, b) => a - b);
-      const btn = document.getElementById("cache-eps-btn");
-      if (btn) btn.disabled = true;
-
-      try {
-        if (!autoPick) {
-          const firstEp = list[0];
-          const streamId = `${activeShow.streamBaseId}:${activeSeason}:${firstEp}`;
-          showStatus(`Fetching links for S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}...`, 50, false);
-          const res = await api("/api/cache/fetch", {
-            method: "POST",
-            body: JSON.stringify({
-              type: "series",
-              streamId,
-              label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
-              tmdbId: activeShow.tmdbId,
-              season: activeSeason,
-              episode: firstEp,
-              autoPick: false
-            })
-          });
-          showStatus("Ready to pick links (100%).", 100, false);
-          openManualModal({
-            type: "series",
-            streamId,
-            label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
-            tmdbId: activeShow.tmdbId,
-            season: activeSeason,
-            episode: firstEp,
-            candidates: res.candidates || []
-          });
-          return;
-        }
-
-        queueAbort = false;
-        let episodesCached = 0;
-
-        for (let i = 0; i < list.length; i++) {
-          if (queueAbort) break;
-          const epNum = list[i];
-          const pct = Math.round(((i + 0.5) / list.length) * 100);
-          showStatus(
-            `Caching ${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${list.length}) — ${pct}%`,
-            pct,
-            true
-          );
-          const streamId = `${activeShow.streamBaseId}:${activeSeason}:${epNum}`;
-          const r = await api("/api/cache/fetch", {
-            method: "POST",
-            body: JSON.stringify({
-              type: "series",
-              streamId,
-              label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`,
-              tmdbId: activeShow.tmdbId,
-              season: activeSeason,
-              episode: epNum,
-              autoPick: true
-            })
-          });
-          if (r.saved) episodesCached += 1;
-          await new Promise((rWait) => setTimeout(rWait, 1000));
-        }
-
-        await loadState();
-        await loadSeasonEpisodes();
-        showStatus(`Completed 100%: cached ${episodesCached}/${list.length} episode(s). Open Cached tab to view.`, 100, false);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function openManualModal(ctx) {
-      manualContext = ctx;
-      document.getElementById("modal-title").textContent = `Select Links: ${ctx.label}`;
-      document.getElementById("modal-links").innerHTML = (ctx.candidates || []).map((c, i) => `
-        <label class="inline" style="padding:8px; border:1px solid var(--border); margin-bottom:6px; display:flex;">
-          <input type="checkbox" class="manual-chk" value="${i}" checked />
-          <span class="mono" style="color:var(--gold);">[${c.resolution}]</span>
-          <span>${escapeHtml(c.provider)}</span>
-          <span class="pill mono">${escapeHtml(c.addonName)}</span>
-          ${c.sizeMb ? `<span class="mono" style="color:var(--muted);">(${c.sizeMb} MB)</span>` : ""}
-        </label>
-      `).join("") || `<div style="color:var(--muted);">No candidate links found from enabled add-ons.</div>`;
-      document.getElementById("manual-modal").classList.add("open");
-    }
-
-    function closeManualModal() {
-      document.getElementById("manual-modal").classList.remove("open");
-      manualContext = null;
-    }
-
-    async function confirmManualSave() {
-      if (!manualContext) return;
-      const checkedIndices = [...document.querySelectorAll(".manual-chk:checked")].map((el) => Number(el.value));
-      const selectedLinks = checkedIndices.map((i) => manualContext.candidates[i]).filter(Boolean);
-      if (!selectedLinks.length) {
-        showStatus("Pick at least one link first.", 100, false);
-        return;
-      }
-      await api("/api/cache/save", {
-        method: "POST",
-        body: JSON.stringify({
-          type: manualContext.type,
-          streamId: manualContext.streamId,
-          label: manualContext.label,
-          tmdbId: manualContext.tmdbId,
-          season: manualContext.season,
-          episode: manualContext.episode,
-          selectedLinks
-        })
-      });
-      closeManualModal();
-      await loadState();
-      showStatus(`Saved ${selectedLinks.length} link(s) — 100% done.`, 100, false);
-    }
-
-    async function extendCache(key, addMinutes) {
+    // --- Cached List & + Timer Extension ---
+    async function extendCache(key, addMinutes, label) {
       await api("/api/cache/extend", { method: "POST", body: JSON.stringify({ key, addMinutes }) });
       await loadState();
-      showStatus(`Added +${addMinutes}m to existing timer (100%).`, 100, false);
+      showStatus(`Added +${label} to existing timer (100%).`, 100, false);
     }
 
     async function deleteCache(key) {
       await api(`/api/cache/item?key=${encodeURIComponent(key)}`, { method: "DELETE" });
       await loadState();
-      showStatus("Removed cached item (100%).", 100, false);
+      showStatus("Removed cached entry (100%).", 100, false);
     }
 
     function formatRemaining(expiresAt) {
       const diff = Math.max(0, expiresAt - Date.now());
       const totalSec = Math.floor(diff / 1000);
-      const h = Math.floor(totalSec / 3600);
+      const days = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
       const m = Math.floor((totalSec % 3600) / 60);
       const s = totalSec % 60;
+      if (days > 0) return `${days}d ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
@@ -1514,7 +1324,7 @@
       document.getElementById("cache-count").textContent = list.length;
       const box = document.getElementById("cached-list");
       if (!list.length) {
-        box.innerHTML = `<div style="color:var(--muted);">No cached stream links right now.</div>`;
+        box.innerHTML = `<div style="color:var(--muted);">No cached links in "${escapeHtml(getActiveCookie().name)}" right now.</div>`;
         return;
       }
       box.innerHTML = list.map((item) => `
@@ -1525,17 +1335,19 @@
               <span class="pill mono">${item.type}</span>
               <span class="pill mono">${(item.links || []).length} link(s)</span>
             </div>
-            <div class="mono" style="color:var(--gold);" data-expires="${item.expiresAt}">
+            <div class="mono" style="color:var(--accent);" data-expires="${item.expiresAt}">
               TTL ${formatRemaining(item.expiresAt)}
             </div>
           </div>
-          <div style="margin-top:6px; font-size:0.78rem; color:var(--muted);">
-            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.provider)} · ${l.resolution}${l.sizeMb ? ` · ${l.sizeMb}MB` : ""}</span>`).join("")}
+          <div style="margin-top:6px; font-size:0.76rem; color:var(--muted);">
+            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.quality)} · ${escapeHtml(l.size)}</span>`).join("")}
           </div>
           <div class="row" style="margin-top:10px;">
-            <button onclick="extendCache('${escapeAttr(item.key)}', 20)">+20m</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 60)">+1h</button>
-            <button onclick="extendCache('${escapeAttr(item.key)}', 120)">+2h</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 20, '20m')">+20m</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 60, '1h')">+1h</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
+            <button onclick="extendCache('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
             <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
           </div>
         </div>
