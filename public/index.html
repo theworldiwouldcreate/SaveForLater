@@ -47,68 +47,92 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
+    /* Clean Top Bar */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       background: rgba(14, 14, 16, 0.96);
       border-bottom: 2px solid var(--border);
-      padding: 10px 12px;
+      padding: 11px 14px;
       display: flex;
-      gap: 8px;
       align-items: center;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-
-    header::-webkit-scrollbar {
-      display: none;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 800;
-      font-size: 1.05rem;
+      font-size: 1.12rem;
       letter-spacing: -0.02em;
       background: transparent;
       border: 0;
-      padding: 4px 6px 4px 0;
-      flex-shrink: 0;
+      padding: 0;
+      color: var(--text);
     }
 
     .brand-mark {
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       background: var(--gold);
       display: inline-block;
       flex-shrink: 0;
     }
 
-    nav {
-      display: inline-flex;
-      gap: 6px;
-      flex-shrink: 0;
+    /* Fixed Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: rgba(14, 14, 16, 0.98);
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 54px;
     }
 
-    button, input, select {
+    .bottom-nav button {
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .bottom-nav button:last-child {
+      border-right: 0;
+    }
+
+    .bottom-nav button.active-tab {
+      background: var(--gold);
+      color: #0e0e10;
+    }
+
+    button, input {
       font-family: inherit;
       color: var(--text);
       background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 8px 10px;
-      font-size: 0.85rem;
+      padding: 9px 12px;
+      font-size: 0.88rem;
     }
 
     button {
       cursor: pointer;
       font-weight: 600;
-      transition: transform 140ms var(--ease), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+      transition: transform 130ms var(--ease), opacity 130ms ease, background-color 130ms ease, border-color 130ms ease;
       will-change: transform;
-      flex-shrink: 0;
     }
 
     button:active {
@@ -126,6 +150,7 @@
       background: var(--lavender);
       color: #0e0e10;
       border-color: var(--lavender);
+      font-weight: 700;
     }
 
     button.danger {
@@ -133,39 +158,23 @@
       color: #ff9c9c;
     }
 
-    button.active-tab {
-      background: var(--gold);
-      color: #0e0e10;
-      border-color: var(--gold);
-    }
-
     main {
-      max-width: 980px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 14px 12px 72px;
+      padding: 14px 12px 84px;
     }
 
     .view {
       display: none;
       opacity: 0;
       transform: translate3d(0, 8px, 0);
-      transition: opacity 170ms var(--ease), transform 170ms var(--ease);
+      transition: opacity 160ms var(--ease), transform 160ms var(--ease);
     }
 
     .view.active {
       display: block;
       opacity: 1;
       transform: translate3d(0, 0, 0);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
-      button, .view, .drawer {
-        transition: none !important;
-        transform: none !important;
-      }
     }
 
     .panel {
@@ -176,7 +185,7 @@
     }
 
     .panel-title {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--gold);
@@ -207,33 +216,115 @@
       opacity: 0.55;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    .chip {
+      padding: 6px 10px;
       font-size: 0.8rem;
-      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chip.selected {
+      background: var(--gold);
+      color: #0e0e10;
+      border-color: var(--gold);
+      font-weight: 800;
+    }
+
+    .chip.trusted {
+      background: rgba(18, 105, 94, 0.45);
+      border-color: var(--teal-bright);
+      color: #9ff5e8;
+    }
+
+    .chip.blocked {
+      background: rgba(224, 82, 82, 0.22);
+      border-color: var(--danger);
+      color: #ff9c9c;
+      text-decoration: line-through;
     }
 
     label.inline {
+      display: inline-flex;
       flex-direction: row;
       align-items: center;
       gap: 8px;
       color: var(--text);
+      font-size: 0.84rem;
       cursor: pointer;
+    }
+
+    /* Search Autocomplete Suggestions */
+    .search-wrap {
+      position: relative;
+    }
+
+    .suggestions-box {
+      display: none;
+      border: 1px solid var(--gold);
+      border-top: 0;
+      background: var(--surface-2);
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .suggestions-box.open {
+      display: block;
+    }
+
+    .suggestion-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+    }
+
+    .suggestion-row:hover {
+      background: rgba(245, 196, 81, 0.12);
+    }
+
+    .suggestion-row img {
+      width: 30px;
+      height: 45px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+
+    /* Horizontal Trending Rows & Search Grid */
+    .h-scroll-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .h-scroll-row .poster-card {
+      width: 138px;
+      flex-shrink: 0;
     }
 
     .poster-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
     }
 
     .poster-card {
@@ -242,12 +333,11 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 160ms var(--ease), border-color 160ms ease;
+      transition: transform 150ms var(--ease), border-color 150ms ease;
     }
 
-    .poster-card:hover {
-      border-color: var(--gold);
-      transform: translate3d(0, -2px, 0);
+    .poster-card.active-card {
+      border: 2px solid var(--gold);
     }
 
     .poster-frame {
@@ -272,22 +362,20 @@
       align-items: center;
       justify-content: center;
       color: var(--muted);
-      font-size: 0.75rem;
-      padding: 8px;
-      text-align: center;
+      font-size: 0.72rem;
     }
 
     .poster-body {
       padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       flex: 1;
     }
 
     .poster-title {
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       line-height: 1.25;
     }
 
@@ -295,35 +383,33 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
     }
 
     .poster-actions {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       margin-top: auto;
       padding-top: 4px;
     }
 
     .poster-actions button {
-      padding: 6px 8px;
-      font-size: 0.78rem;
+      padding: 6px 7px;
+      font-size: 0.76rem;
       width: 100%;
     }
 
-    /* Seasons & Episodes Drawer */
+    /* Inline Split Seasons & Episodes Drawer */
     .drawer {
       display: none;
       opacity: 0;
-      transform: translate3d(0, 12px, 0);
-      transition: opacity 190ms var(--ease), transform 190ms var(--ease);
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
       background: var(--surface);
       border: 2px solid var(--gold);
-      padding: 14px;
-      margin-top: 14px;
-      margin-bottom: 14px;
+      padding: 12px;
+      margin: 12px 0;
     }
 
     .drawer.open {
@@ -338,8 +424,8 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 12px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .season-row {
@@ -353,13 +439,13 @@
     }
 
     .season-tile {
-      width: 84px;
+      width: 78px;
       flex-shrink: 0;
       border: 1px solid var(--border);
       background: var(--surface-2);
       padding: 4px;
       text-align: center;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
     }
 
     .season-tile.active {
@@ -378,16 +464,15 @@
     }
 
     .ep-scroll-wrap {
-      max-height: 420px;
+      max-height: 360px;
       overflow-y: auto;
       scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch;
-      padding-right: 2px;
     }
 
     .ep-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
       gap: 8px;
       margin-top: 8px;
     }
@@ -423,7 +508,7 @@
 
     .ep-card.selected {
       border-color: var(--gold);
-      background: rgba(245, 196, 81, 0.16);
+      background: rgba(245, 196, 81, 0.18);
       color: var(--gold);
     }
 
@@ -436,12 +521,12 @@
       background: var(--teal);
       border: 1px solid var(--teal-bright);
       padding: 10px 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
     .cached-card {
@@ -454,7 +539,7 @@
     .pill {
       display: inline-block;
       padding: 2px 6px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--lavender);
@@ -463,7 +548,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.84);
       display: none;
       align-items: center;
       justify-content: center;
@@ -492,12 +577,7 @@
       <span class="brand-mark"></span>
       <span>SaveForLater?</span>
     </button>
-    <nav>
-      <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons</button>
-      <button id="tab-search" onclick="switchView('search')">Search</button>
-      <button id="tab-cache" onclick="switchView('cache')">Cached (<span id="cache-count" class="mono">0</span>)</button>
-    </nav>
-    <button class="secondary mono" onclick="copyManifestUrl()">Manifest</button>
+    <button class="secondary mono" onclick="copyManifestUrl()">Copy Manifest</button>
   </header>
 
   <main>
@@ -511,7 +591,7 @@
       <div class="panel">
         <div class="panel-title">Add Upstream Stremio Add-on</div>
         <div class="row">
-          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:210px;" />
+          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:200px;" />
           <button class="primary" onclick="addAddonFromInput()">Add Add-on</button>
         </div>
       </div>
@@ -522,55 +602,49 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title">Stream Filter &amp; Cache Rules</div>
-        <div class="grid-2">
-          <label>
-            Default Cache Timer (minutes)
-            <input id="set-ttl" type="number" min="5" max="1440" />
-          </label>
-          <label>
-            TV Episode Max Size (MB)
-            <input id="set-tv-max-mb" type="number" min="50" max="10000" />
-          </label>
-          <label>
-            Blocked Tags (comma-separated)
-            <input id="set-blocked" type="text" placeholder="cam, hdcam, ts, sample" />
-          </label>
-          <label>
-            Trusted Providers (comma-separated)
-            <input id="set-trusted" type="text" placeholder="faststream, cloudvideo" />
-          </label>
+        <div class="panel-title">Quick Filter &amp; Timer Presets (Tap to Select)</div>
+
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">DEFAULT CACHE TIMER</div>
+        <div id="ttl-chips" class="chip-group"></div>
+
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">TV EPISODE MAX FILE SIZE</div>
+        <div id="size-chips" class="chip-group"></div>
+
+        <div class="row" style="margin-bottom:14px;">
+          <label class="inline"><input id="set-720p-cap" type="checkbox" onchange="saveSettings()" /> Series: keep up to 720p only</label>
+          <label class="inline"><input id="set-fallback-low" type="checkbox" onchange="saveSettings()" /> Fallback to lower/other res if needed</label>
+          <label class="inline"><input id="set-liveness" type="checkbox" onchange="saveSettings()" /> Strict URL check before saving</label>
         </div>
-        <div class="row" style="margin-top:12px;">
-          <label class="inline"><input id="set-720p-cap" type="checkbox" /> Series: keep up to 720p only</label>
-          <label class="inline"><input id="set-fallback-low" type="checkbox" /> Fallback to lower res if needed</label>
-          <label class="inline"><input id="set-autopick" type="checkbox" /> Auto-pick top links by default</label>
-          <label class="inline"><input id="set-liveness" type="checkbox" /> Strict URL check before saving</label>
+
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <span style="font-size:0.78rem; color:var(--muted);">DISCOVERED PROVIDERS (TAP: NEUTRAL → TRUSTED ★ → BLOCKED ✕)</span>
+          <button onclick="scanAddonProviders()">Scan Add-ons for Providers</button>
         </div>
-        <div class="row" style="margin-top:12px;">
-          <button class="primary" onclick="saveSettings()">Save Rules</button>
-        </div>
+        <div id="provider-chips" class="chip-group"></div>
       </div>
     </section>
 
-    <!-- VIEW 2: SEARCH & EPISODES -->
+    <!-- VIEW 2: SEARCH & TRENDING -->
     <section id="view-search" class="view">
       <div class="panel">
-        <div class="panel-title">TMDB Search (Movies &amp; TV Shows)</div>
-        <div class="row">
-          <input id="tmdb-query" type="text" placeholder="Search movie or series..." style="flex:1; min-width:190px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
-          <button class="primary" onclick="runTmdbSearch()">Search</button>
-          <button onclick="clearSearchAll()">Clear</button>
+        <div class="panel-title">Search Movies &amp; TV Shows</div>
+        <div class="search-wrap">
+          <div class="row">
+            <input id="tmdb-query" type="text" placeholder="Type title for instant suggestions..." style="flex:1; min-width:180px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
+            <button class="primary" onclick="runTmdbSearch()">Search</button>
+            <button onclick="clearSearchAll()">Clear</button>
+          </div>
+          <div id="suggestions-box" class="suggestions-box"></div>
         </div>
         <div id="search-results" class="poster-grid"></div>
       </div>
 
-      <!-- SEASONS & EPISODES DRAWER -->
+      <!-- INLINE SPLIT SEASONS & EPISODES DRAWER -->
       <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
         <div class="drawer-header">
           <div>
-            <div class="panel-title" style="margin:0;">Seasons &amp; Episodes Drawer</div>
-            <div id="drawer-show-title" style="font-weight:700; font-size:1rem;"></div>
+            <div class="panel-title" style="margin:0;">Seasons &amp; Episodes</div>
+            <div id="drawer-show-title" style="font-weight:700; font-size:0.98rem;"></div>
           </div>
           <button onclick="closeEpisodesDrawer()">Close [×]</button>
         </div>
@@ -580,8 +654,8 @@
         <div class="row" style="margin-bottom:8px;">
           <button onclick="selectAllEpisodes()">Full Season</button>
           <button onclick="clearEpisodeSelection()">Clear</button>
-          <input id="range-start" type="number" min="1" placeholder="From E" style="width:78px;" />
-          <input id="range-end" type="number" min="1" placeholder="To E" style="width:78px;" />
+          <input id="range-start" type="number" min="1" placeholder="From E" style="width:74px;" />
+          <input id="range-end" type="number" min="1" placeholder="To E" style="width:74px;" />
           <button onclick="selectRangeEpisodes()">Range</button>
         </div>
 
@@ -591,9 +665,22 @@
 
         <div class="row" style="margin-top:12px;">
           <button class="primary" onclick="cacheSelectedEpisodes(true)">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
-          <button class="secondary" onclick="cacheSelectedEpisodes(false)">Manual Pick (1st Selected)</button>
+          <button class="secondary" onclick="cacheSelectedEpisodes(false)">Manual Pick (1st)</button>
         </div>
       </aside>
+
+      <!-- TRENDING ROWS -->
+      <div id="trending-section">
+        <div class="panel">
+          <div class="panel-title">Trending Movies (20)</div>
+          <div id="trending-movies" class="h-scroll-row"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Trending Shows (20)</div>
+          <div id="trending-shows" class="h-scroll-row"></div>
+        </div>
+      </div>
     </section>
 
     <!-- VIEW 3: CACHED LINKS -->
@@ -604,6 +691,13 @@
       </div>
     </section>
   </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons</button>
+    <button id="tab-search" onclick="switchView('search')">Search</button>
+    <button id="tab-cache" onclick="switchView('cache')">Cached (<span id="cache-count" class="mono">0</span>)</button>
+  </nav>
 
   <!-- MANUAL PICK MODAL -->
   <div id="manual-modal" class="modal-backdrop">
@@ -619,16 +713,19 @@
 
   <script>
     let state = { addons: [], settings: {}, cached: [] };
+    let trendingData = { movies: [], shows: [] };
+    let searchItems = [];
     let activeShow = null;
     let activeSeason = 1;
     let selectedEpisodes = new Set();
     let queueAbort = false;
     let manualContext = null;
+    let suggestTimer = null;
 
     function switchView(name) {
       const apply = () => {
         document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
-        document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active-tab"));
+        document.querySelectorAll(".bottom-nav button").forEach((b) => b.classList.remove("active-tab"));
         document.getElementById("view-" + name).classList.add("active");
         document.getElementById("tab-" + name).classList.add("active-tab");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -658,36 +755,101 @@
       const data = await api("/api/state");
       state = data;
       renderAddons();
-      renderSettings();
+      renderRulesUI();
       renderCached();
     }
 
-    function renderSettings() {
+    async function loadTrending() {
+      const data = await api("/api/tmdb/trending");
+      trendingData = { movies: data.movies || [], shows: data.shows || [] };
+      renderPosterList("trending-movies", trendingData.movies, "tmovie");
+      renderPosterList("trending-shows", trendingData.shows, "tshow");
+    }
+
+    function renderRulesUI() {
       const s = state.settings || {};
-      document.getElementById("set-ttl").value = s.defaultTtlMinutes ?? 60;
-      document.getElementById("set-tv-max-mb").value = s.tvMaxSizeMb ?? 600;
-      document.getElementById("set-blocked").value = (s.blockedProviders || []).join(", ");
-      document.getElementById("set-trusted").value = (s.trustedProviders || []).join(", ");
+      const ttlOptions = [20, 40, 60, 90, 120];
+      document.getElementById("ttl-chips").innerHTML = ttlOptions.map((m) => `
+        <button class="chip mono ${(s.defaultTtlMinutes || 60) === m ? "selected" : ""}" onclick="setTtlPreset(${m})">${m} min</button>
+      `).join("");
+
+      const sizeOptions = [
+        { label: "400 MB", val: 400 },
+        { label: "600 MB", val: 600 },
+        { label: "800 MB", val: 800 },
+        { label: "1.2 GB", val: 1200 },
+        { label: "No Limit", val: 0 }
+      ];
+      document.getElementById("size-chips").innerHTML = sizeOptions.map((o) => `
+        <button class="chip mono ${(s.tvMaxSizeMb ?? 800) === o.val ? "selected" : ""}" onclick="setSizePreset(${o.val})">${o.label}</button>
+      `).join("");
+
       document.getElementById("set-720p-cap").checked = Boolean(s.capSeriesAt720p);
       document.getElementById("set-fallback-low").checked = Boolean(s.fallbackLowRes);
-      document.getElementById("set-autopick").checked = Boolean(s.autoPickDefault);
       document.getElementById("set-liveness").checked = Boolean(s.checkLiveness);
+
+      const discovered = s.discoveredProviders || [];
+      const trusted = new Set((s.trustedProviders || []).map((x) => x.toLowerCase()));
+      const blocked = new Set((s.blockedProviders || []).map((x) => x.toLowerCase()));
+
+      const pBox = document.getElementById("provider-chips");
+      if (!discovered.length) {
+        pBox.innerHTML = `<span style="font-size:0.8rem; color:var(--muted);">Tap "Scan Add-ons for Providers" to load selectable providers from your add-ons.</span>`;
+      } else {
+        pBox.innerHTML = discovered.map((p) => {
+          const low = p.toLowerCase();
+          let cls = "chip";
+          let badge = "";
+          if (trusted.has(low)) { cls += " trusted"; badge = " ★"; }
+          else if (blocked.has(low)) { cls += " blocked"; badge = " ✕"; }
+          return `<button class="${cls}" onclick="cycleProviderState('${escapeAttr(p)}')">${escapeHtml(p)}${badge}</button>`;
+        }).join("");
+      }
+    }
+
+    async function setTtlPreset(mins) {
+      state.settings.defaultTtlMinutes = mins;
+      renderRulesUI();
+      await saveSettings();
+    }
+
+    async function setSizePreset(mb) {
+      state.settings.tvMaxSizeMb = mb;
+      renderRulesUI();
+      await saveSettings();
+    }
+
+    async function cycleProviderState(providerName) {
+      const low = providerName.toLowerCase();
+      const trusted = new Set((state.settings.trustedProviders || []).map((x) => x.toLowerCase()));
+      const blocked = new Set((state.settings.blockedProviders || []).map((x) => x.toLowerCase()));
+
+      if (!trusted.has(low) && !blocked.has(low)) {
+        trusted.add(low);
+      } else if (trusted.has(low)) {
+        trusted.delete(low);
+        blocked.add(low);
+      } else {
+        blocked.delete(low);
+      }
+
+      state.settings.trustedProviders = [...trusted];
+      state.settings.blockedProviders = [...blocked];
+      renderRulesUI();
+      await saveSettings();
+    }
+
+    async function scanAddonProviders() {
+      const res = await api("/api/addons/discover-providers", { method: "POST" });
+      state.settings.discoveredProviders = res.providers || [];
+      renderRulesUI();
     }
 
     async function saveSettings() {
-      const settings = {
-        defaultTtlMinutes: Number(document.getElementById("set-ttl").value) || 60,
-        tvMaxSizeMb: Number(document.getElementById("set-tv-max-mb").value) || 600,
-        blockedProviders: document.getElementById("set-blocked").value.split(",").map((x) => x.trim()).filter(Boolean),
-        trustedProviders: document.getElementById("set-trusted").value.split(",").map((x) => x.trim()).filter(Boolean),
-        capSeriesAt720p: document.getElementById("set-720p-cap").checked,
-        fallbackLowRes: document.getElementById("set-fallback-low").checked,
-        autoPickDefault: document.getElementById("set-autopick").checked,
-        checkLiveness: document.getElementById("set-liveness").checked
-      };
-      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings }) });
-      state.settings = settings;
-      alert("Rules saved.");
+      state.settings.capSeriesAt720p = document.getElementById("set-720p-cap").checked;
+      state.settings.fallbackLowRes = document.getElementById("set-fallback-low").checked;
+      state.settings.checkLiveness = document.getElementById("set-liveness").checked;
+      await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: state.settings }) });
     }
 
     async function addAddonFromInput() {
@@ -704,11 +866,8 @@
         manifestUrl: info.manifestUrl,
         enabled: true,
         priority: nextPriority,
-        timeoutMs: 5000,
-        maxLinksPerItem: 4,
-        allowedProviders: [],
-        blockedProviders: [],
-        trustedProviders: []
+        timeoutMs: 6500,
+        maxLinksPerItem: 4
       });
       await persistAddons();
       input.value = "";
@@ -750,11 +909,11 @@
       }
       box.innerHTML = state.addons.map((a, i) => `
         <div class="addon-item ${a.enabled ? "" : "off"}">
-          <div>
+          <div style="flex:1; min-width:180px;">
             <div style="font-weight:700;">
               <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
             </div>
-            <div class="mono" style="font-size:0.76rem; color:var(--muted); word-break:break-all;">${escapeHtml(a.manifestUrl)}</div>
+            <div class="mono" style="font-size:0.74rem; color:var(--muted); word-break:break-all;">${escapeHtml(a.manifestUrl)}</div>
           </div>
           <div class="row">
             <button onclick="moveAddon(${i}, -1)">↑</button>
@@ -768,8 +927,42 @@
 
     function handleSearchInput() {
       const q = document.getElementById("tmdb-query").value.trim();
+      clearTimeout(suggestTimer);
       if (!q) {
         clearSearchAll(false);
+        return;
+      }
+      suggestTimer = setTimeout(async () => {
+        const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+        const results = (data.results || []).slice(0, 6);
+        const sBox = document.getElementById("suggestions-box");
+        if (!results.length || document.getElementById("tmdb-query").value.trim() !== q) {
+          sBox.classList.remove("open");
+          return;
+        }
+        window._suggestItems = results;
+        sBox.innerHTML = results.map((r, idx) => `
+          <button class="suggestion-row" onclick="pickSuggestion(${idx})">
+            ${r.posterPath ? `<img src="${r.posterPath}" alt="" />` : `<div style="width:30px;height:45px;background:var(--bg);"></div>`}
+            <div style="flex:1; overflow:hidden;">
+              <div style="font-weight:700; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.title)}</div>
+              <div class="mono" style="font-size:0.72rem; color:var(--muted);">${r.mediaType === "series" ? "TV" : "MOVIE"} · ${r.year || "—"}</div>
+            </div>
+          </button>
+        `).join("");
+        sBox.classList.add("open");
+      }, 260);
+    }
+
+    async function pickSuggestion(idx) {
+      const item = (window._suggestItems || [])[idx];
+      if (!item) return;
+      document.getElementById("suggestions-box").classList.remove("open");
+      document.getElementById("tmdb-query").value = item.title;
+      searchItems = [item];
+      renderPosterList("search-results", searchItems, "search");
+      if (item.mediaType === "series") {
+        await openEpisodesDrawer("search", 0);
       }
     }
 
@@ -777,13 +970,15 @@
       if (clearInput) {
         document.getElementById("tmdb-query").value = "";
       }
+      document.getElementById("suggestions-box").classList.remove("open");
       document.getElementById("search-results").innerHTML = "";
-      window._lastSearch = [];
+      searchItems = [];
       closeEpisodesDrawer();
     }
 
     async function runTmdbSearch() {
       const q = document.getElementById("tmdb-query").value.trim();
+      document.getElementById("suggestions-box").classList.remove("open");
       if (!q) {
         clearSearchAll(false);
         return;
@@ -791,10 +986,21 @@
       closeEpisodesDrawer();
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
       if (data.error) return alert(data.error);
+      searchItems = data.results || [];
+      renderPosterList("search-results", searchItems, "search");
+    }
 
-      const container = document.getElementById("search-results");
-      container.innerHTML = (data.results || []).map((item, idx) => `
-        <div class="poster-card">
+    function getListBySource(source) {
+      if (source === "search") return searchItems;
+      if (source === "tmovie") return trendingData.movies;
+      if (source === "tshow") return trendingData.shows;
+      return [];
+    }
+
+    function renderPosterList(containerId, items, source) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = items.map((item, idx) => `
+        <div class="poster-card" id="card-${source}-${idx}">
           <div class="poster-frame">
             ${item.posterPath
               ? `<img src="${item.posterPath}" alt="${escapeHtml(item.title)}" loading="lazy" />`
@@ -810,14 +1016,13 @@
             <div class="poster-title">${escapeHtml(item.title)}</div>
             <div class="poster-actions">
               ${item.mediaType === "movie"
-                ? `<button class="primary" onclick="cacheMovie(${idx})">Cache Movie</button><button onclick="cacheMovie(${idx}, false)">Manual Pick</button>`
-                : `<button class="primary" onclick="openEpisodesDrawer(${idx})">Seasons &amp; Episodes</button>`
+                ? `<button class="primary" onclick="cacheMovie('${source}', ${idx}, true)">Cache Movie</button><button onclick="cacheMovie('${source}', ${idx}, false)">Manual Pick</button>`
+                : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
               }
             </div>
           </div>
         </div>
       `).join("");
-      window._lastSearch = data.results || [];
     }
 
     async function resolveStreamId(type, tmdbId) {
@@ -825,8 +1030,8 @@
       return ext.imdbId || `tmdb:${tmdbId}`;
     }
 
-    async function cacheMovie(idx, autoPick = true) {
-      const item = window._lastSearch[idx];
+    async function cacheMovie(source, idx, autoPick = true) {
+      const item = getListBySource(source)[idx];
       if (!item) return;
       const streamId = await resolveStreamId("movie", item.tmdbId);
       const res = await api("/api/cache/fetch", {
@@ -852,20 +1057,32 @@
         if (res.saved) {
           alert(`Cached ${res.count} link(s) for ${item.title}.`);
         } else {
-          alert(`No matching playable links returned for ${item.title}. Try Manual Pick or check your add-on/filter rules.`);
+          alert(`No matching playable links returned for ${item.title}. Try Manual Pick to inspect.`);
         }
       }
     }
 
-    async function openEpisodesDrawer(idx) {
-      const item = window._lastSearch[idx];
+    async function openEpisodesDrawer(source, idx) {
+      const item = getListBySource(source)[idx];
       if (!item) return;
+
+      document.querySelectorAll(".poster-card").forEach((c) => c.classList.remove("active-card"));
+      const cardEl = document.getElementById(`card-${source}-${idx}`);
+      cardEl?.classList.add("active-card");
+
       const imdbId = await resolveStreamId("series", item.tmdbId);
       activeShow = { ...item, streamBaseId: imdbId };
       selectedEpisodes.clear();
       updateSelectedCount();
 
       const drawer = document.getElementById("episodes-drawer");
+      // Move drawer directly underneath the section where the show was clicked
+      if (source === "search") {
+        document.getElementById("search-results").insertAdjacentElement("afterend", drawer);
+      } else {
+        cardEl?.closest(".panel")?.insertAdjacentElement("afterend", drawer);
+      }
+
       drawer.classList.add("open");
       document.getElementById("drawer-show-title").textContent = `${item.title} (${item.year || "TV"})`;
 
@@ -888,6 +1105,7 @@
     function closeEpisodesDrawer() {
       const drawer = document.getElementById("episodes-drawer");
       drawer.classList.remove("open");
+      document.querySelectorAll(".poster-card").forEach((c) => c.classList.remove("active-card"));
       activeShow = null;
       selectedEpisodes.clear();
       updateSelectedCount();
@@ -920,8 +1138,8 @@
               ? `<img src="${ep.stillPath}" alt="E${ep.episodeNumber}" loading="lazy" />`
               : `<div class="ep-still-empty mono">E${String(ep.episodeNumber).padStart(2, "0")}</div>`
             }
-            <div class="mono" style="font-size:0.76rem; font-weight:700;">E${String(ep.episodeNumber).padStart(2, "0")}</div>
-            <div style="font-size:0.74rem; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ep.name)}</div>
+            <div class="mono" style="font-size:0.75rem; font-weight:700;">E${String(ep.episodeNumber).padStart(2, "0")}</div>
+            <div style="font-size:0.73rem; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ep.name)}</div>
           </button>
         `;
       }).join("");
@@ -1007,7 +1225,7 @@
       const qText = document.getElementById("queue-text");
       banner.style.display = "flex";
 
-      let totalSaved = 0;
+      let episodesCached = 0;
       for (let i = 0; i < list.length; i++) {
         if (queueAbort) break;
         const epNum = list[i];
@@ -1025,27 +1243,28 @@
             autoPick: true
           })
         });
-        if (r.saved) totalSaved += (r.count || 1);
+        if (r.saved) episodesCached += 1;
         await new Promise((r) => setTimeout(r, 1200));
       }
 
       banner.style.display = "none";
       await loadState();
       await loadSeasonEpisodes();
-      alert(`Finished. Saved ${totalSaved} episode cache entry/entries.`);
+      alert(`Done. Cached ${episodesCached} of ${list.length} selected episode(s).`);
     }
 
     function openManualModal(ctx) {
       manualContext = ctx;
       document.getElementById("modal-title").textContent = `Select Links: ${ctx.label}`;
       document.getElementById("modal-links").innerHTML = (ctx.candidates || []).map((c, i) => `
-        <label class="inline" style="padding:8px; border:1px solid var(--border); margin-bottom:6px;">
+        <label class="inline" style="padding:8px; border:1px solid var(--border); margin-bottom:6px; display:flex;">
           <input type="checkbox" class="manual-chk" value="${i}" checked />
-          <span class="mono">[${c.resolution}]</span>
+          <span class="mono" style="color:var(--gold);">[${c.resolution}]</span>
           <span>${escapeHtml(c.provider)}</span>
+          <span class="pill mono">${escapeHtml(c.addonName)}</span>
           ${c.sizeMb ? `<span class="mono" style="color:var(--muted);">(${c.sizeMb} MB)</span>` : ""}
         </label>
-      `).join("") || `<div style="color:var(--muted);">No filtered candidate links found.</div>`;
+      `).join("") || `<div style="color:var(--muted);">No candidate links found from enabled add-ons.</div>`;
       document.getElementById("manual-modal").classList.add("open");
     }
 
@@ -1114,6 +1333,9 @@
               TTL ${formatRemaining(item.expiresAt)}
             </div>
           </div>
+          <div style="margin-top:6px; font-size:0.78rem; color:var(--muted);">
+            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.provider)} · ${l.resolution}</span>`).join("")}
+          </div>
           <div class="row" style="margin-top:10px;">
             <button onclick="extendCache('${escapeAttr(item.key)}', 20)">+20m</button>
             <button onclick="extendCache('${escapeAttr(item.key)}', 60)">+1h</button>
@@ -1141,6 +1363,7 @@
     }, 1000);
 
     loadState();
+    loadTrending();
   </script>
 </body>
 </html>
