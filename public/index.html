@@ -26,6 +26,10 @@
       touch-action: manipulation;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
       background-color: var(--bg);
@@ -47,36 +51,47 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(14, 14, 16, 0.95);
+      background: rgba(14, 14, 16, 0.96);
       border-bottom: 2px solid var(--border);
-      padding: 12px 14px;
+      padding: 10px 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      justify-content: space-between;
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    header::-webkit-scrollbar {
+      display: none;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-weight: 800;
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       letter-spacing: -0.02em;
+      background: transparent;
+      border: 0;
+      padding: 4px 6px 4px 0;
+      flex-shrink: 0;
     }
 
     .brand-mark {
-      width: 18px;
-      height: 18px;
+      width: 15px;
+      height: 15px;
       background: var(--gold);
       display: inline-block;
+      flex-shrink: 0;
     }
 
     nav {
-      display: flex;
+      display: inline-flex;
       gap: 6px;
-      flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     button, input, select {
@@ -84,8 +99,8 @@
       color: var(--text);
       background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 9px 12px;
-      font-size: 0.9rem;
+      padding: 8px 10px;
+      font-size: 0.85rem;
     }
 
     button {
@@ -93,6 +108,7 @@
       font-weight: 600;
       transition: transform 140ms var(--ease), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
       will-change: transform;
+      flex-shrink: 0;
     }
 
     button:active {
@@ -126,14 +142,14 @@
     main {
       max-width: 980px;
       margin: 0 auto;
-      padding: 16px 14px 72px;
+      padding: 14px 12px 72px;
     }
 
     .view {
       display: none;
       opacity: 0;
-      transform: translate3d(0, 10px, 0);
-      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 170ms var(--ease), transform 170ms var(--ease);
     }
 
     .view.active {
@@ -143,6 +159,9 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
       button, .view, .drawer {
         transition: none !important;
         transform: none !important;
@@ -157,7 +176,7 @@
     }
 
     .panel-title {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--gold);
@@ -198,7 +217,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
@@ -212,9 +231,9 @@
 
     .poster-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       gap: 12px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
 
     .poster-card {
@@ -253,13 +272,13 @@
       align-items: center;
       justify-content: center;
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       padding: 8px;
       text-align: center;
     }
 
     .poster-body {
-      padding: 9px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -268,7 +287,7 @@
 
     .poster-title {
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       line-height: 1.25;
     }
 
@@ -277,7 +296,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 4px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
     }
 
     .poster-actions {
@@ -290,7 +309,7 @@
 
     .poster-actions button {
       padding: 6px 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       width: 100%;
     }
 
@@ -298,8 +317,8 @@
     .drawer {
       display: none;
       opacity: 0;
-      transform: translate3d(0, 14px, 0);
-      transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+      transform: translate3d(0, 12px, 0);
+      transition: opacity 190ms var(--ease), transform 190ms var(--ease);
       background: var(--surface);
       border: 2px solid var(--gold);
       padding: 14px;
@@ -323,49 +342,94 @@
       margin-bottom: 12px;
     }
 
-    .season-tabs {
+    .season-row {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
       margin-bottom: 10px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .season-btn {
-      padding: 6px 10px;
-      font-size: 0.82rem;
+    .season-tile {
+      width: 84px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 4px;
+      text-align: center;
+      font-size: 0.75rem;
     }
 
-    .season-btn.active {
-      background: var(--lavender);
-      color: #0e0e10;
-      border-color: var(--lavender);
-      font-weight: 800;
+    .season-tile.active {
+      border-color: var(--gold);
+      background: rgba(245, 196, 81, 0.16);
+      color: var(--gold);
+    }
+
+    .season-tile img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 4px;
+      background: var(--bg);
+    }
+
+    .ep-scroll-wrap {
+      max-height: 420px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
     }
 
     .ep-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-      gap: 7px;
-      margin-top: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
     }
 
-    .ep-btn {
-      padding: 8px 6px;
-      text-align: center;
+    .ep-card {
+      padding: 5px;
+      text-align: left;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
-    .ep-btn.selected {
+    .ep-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: var(--bg);
+    }
+
+    .ep-still-empty {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .ep-card.selected {
       border-color: var(--gold);
-      background: rgba(245, 196, 81, 0.18);
+      background: rgba(245, 196, 81, 0.16);
       color: var(--gold);
     }
 
-    .ep-btn.cached {
+    .ep-card.cached {
       border-color: var(--teal-bright);
-      background: rgba(18, 105, 94, 0.35);
+      background: rgba(18, 105, 94, 0.32);
     }
 
     .status-banner {
@@ -377,7 +441,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     .cached-card {
@@ -390,7 +454,7 @@
     .pill {
       display: inline-block;
       padding: 2px 6px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--lavender);
@@ -424,16 +488,16 @@
 </head>
 <body>
   <header>
-    <div class="brand">
+    <button class="brand" onclick="switchView('addons')" title="Go to Home">
       <span class="brand-mark"></span>
       <span>SaveForLater?</span>
-    </div>
+    </button>
     <nav>
-      <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons &amp; Rules</button>
-      <button id="tab-search" onclick="switchView('search')">Search &amp; Episodes</button>
-      <button id="tab-cache" onclick="switchView('cache')">Cached Links (<span id="cache-count" class="mono">0</span>)</button>
+      <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons</button>
+      <button id="tab-search" onclick="switchView('search')">Search</button>
+      <button id="tab-cache" onclick="switchView('cache')">Cached (<span id="cache-count" class="mono">0</span>)</button>
     </nav>
-    <button class="secondary mono" onclick="copyManifestUrl()">Copy Addon Manifest</button>
+    <button class="secondary mono" onclick="copyManifestUrl()">Manifest</button>
   </header>
 
   <main>
@@ -447,7 +511,7 @@
       <div class="panel">
         <div class="panel-title">Add Upstream Stremio Add-on</div>
         <div class="row">
-          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:220px;" />
+          <input id="new-addon-url" type="text" placeholder="https://example-addon.com/manifest.json" style="flex:1; min-width:210px;" />
           <button class="primary" onclick="addAddonFromInput()">Add Add-on</button>
         </div>
       </div>
@@ -481,7 +545,7 @@
           <label class="inline"><input id="set-720p-cap" type="checkbox" /> Series: keep up to 720p only</label>
           <label class="inline"><input id="set-fallback-low" type="checkbox" /> Fallback to lower res if needed</label>
           <label class="inline"><input id="set-autopick" type="checkbox" /> Auto-pick top links by default</label>
-          <label class="inline"><input id="set-liveness" type="checkbox" /> Probe URLs before saving</label>
+          <label class="inline"><input id="set-liveness" type="checkbox" /> Strict URL check before saving</label>
         </div>
         <div class="row" style="margin-top:12px;">
           <button class="primary" onclick="saveSettings()">Save Rules</button>
@@ -494,8 +558,9 @@
       <div class="panel">
         <div class="panel-title">TMDB Search (Movies &amp; TV Shows)</div>
         <div class="row">
-          <input id="tmdb-query" type="text" placeholder="Search movie or series..." style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
+          <input id="tmdb-query" type="text" placeholder="Search movie or series..." style="flex:1; min-width:190px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
           <button class="primary" onclick="runTmdbSearch()">Search</button>
+          <button onclick="clearSearchAll()">Clear</button>
         </div>
         <div id="search-results" class="poster-grid"></div>
       </div>
@@ -510,17 +575,19 @@
           <button onclick="closeEpisodesDrawer()">Close [×]</button>
         </div>
 
-        <div id="season-tabs" class="season-tabs"></div>
+        <div id="season-row" class="season-row"></div>
 
         <div class="row" style="margin-bottom:8px;">
           <button onclick="selectAllEpisodes()">Full Season</button>
           <button onclick="clearEpisodeSelection()">Clear</button>
-          <input id="range-start" type="number" min="1" placeholder="From E" style="width:82px;" />
-          <input id="range-end" type="number" min="1" placeholder="To E" style="width:82px;" />
+          <input id="range-start" type="number" min="1" placeholder="From E" style="width:78px;" />
+          <input id="range-end" type="number" min="1" placeholder="To E" style="width:78px;" />
           <button onclick="selectRangeEpisodes()">Range</button>
         </div>
 
-        <div id="episode-grid" class="ep-grid"></div>
+        <div class="ep-scroll-wrap">
+          <div id="episode-grid" class="ep-grid"></div>
+        </div>
 
         <div class="row" style="margin-top:12px;">
           <button class="primary" onclick="cacheSelectedEpisodes(true)">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
@@ -564,6 +631,7 @@
         document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active-tab"));
         document.getElementById("view-" + name).classList.add("active");
         document.getElementById("tab-" + name).classList.add("active-tab");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
       if (document.startViewTransition) {
         document.startViewTransition(apply);
@@ -686,7 +754,7 @@
             <div style="font-weight:700;">
               <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
             </div>
-            <div class="mono" style="font-size:0.78rem; color:var(--muted);">${escapeHtml(a.manifestUrl)}</div>
+            <div class="mono" style="font-size:0.76rem; color:var(--muted); word-break:break-all;">${escapeHtml(a.manifestUrl)}</div>
           </div>
           <div class="row">
             <button onclick="moveAddon(${i}, -1)">↑</button>
@@ -698,9 +766,29 @@
       `).join("");
     }
 
+    function handleSearchInput() {
+      const q = document.getElementById("tmdb-query").value.trim();
+      if (!q) {
+        clearSearchAll(false);
+      }
+    }
+
+    function clearSearchAll(clearInput = true) {
+      if (clearInput) {
+        document.getElementById("tmdb-query").value = "";
+      }
+      document.getElementById("search-results").innerHTML = "";
+      window._lastSearch = [];
+      closeEpisodesDrawer();
+    }
+
     async function runTmdbSearch() {
       const q = document.getElementById("tmdb-query").value.trim();
-      if (!q) return;
+      if (!q) {
+        clearSearchAll(false);
+        return;
+      }
+      closeEpisodesDrawer();
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
       if (data.error) return alert(data.error);
 
@@ -761,7 +849,11 @@
         });
       } else {
         await loadState();
-        alert(`Cached ${res.record?.links?.length || 0} link(s) for ${item.title}.`);
+        if (res.saved) {
+          alert(`Cached ${res.count} link(s) for ${item.title}.`);
+        } else {
+          alert(`No matching playable links returned for ${item.title}. Try Manual Pick or check your add-on/filter rules.`);
+        }
       }
     }
 
@@ -778,13 +870,14 @@
       document.getElementById("drawer-show-title").textContent = `${item.title} (${item.year || "TV"})`;
 
       const details = await api(`/api/tmdb/tv/${item.tmdbId}`);
-      const seasons = details.seasons || [{ seasonNumber: 1, name: "Season 1" }];
+      const seasons = details.seasons || [{ seasonNumber: 1, name: "Season 1", posterPath: "" }];
       activeSeason = seasons[0].seasonNumber;
 
-      const tabs = document.getElementById("season-tabs");
-      tabs.innerHTML = seasons.map((s) => `
-        <button class="season-btn mono ${s.seasonNumber === activeSeason ? "active" : ""}" onclick="selectSeasonTab(${s.seasonNumber})">
-          S${String(s.seasonNumber).padStart(2, "0")}
+      const row = document.getElementById("season-row");
+      row.innerHTML = seasons.map((s) => `
+        <button class="season-tile mono ${s.seasonNumber === activeSeason ? "active" : ""}" data-season="${s.seasonNumber}" onclick="selectSeasonTab(${s.seasonNumber})">
+          ${s.posterPath ? `<img src="${s.posterPath}" alt="${escapeAttr(s.name)}" loading="lazy" />` : `<div class="ep-still-empty">S${s.seasonNumber}</div>`}
+          <div>S${String(s.seasonNumber).padStart(2, "0")}</div>
         </button>
       `).join("");
 
@@ -793,16 +886,20 @@
     }
 
     function closeEpisodesDrawer() {
-      document.getElementById("episodes-drawer").classList.remove("open");
+      const drawer = document.getElementById("episodes-drawer");
+      drawer.classList.remove("open");
+      activeShow = null;
+      selectedEpisodes.clear();
+      updateSelectedCount();
+      document.getElementById("episode-grid").innerHTML = "";
     }
 
     async function selectSeasonTab(seasonNum) {
       activeSeason = seasonNum;
       selectedEpisodes.clear();
       updateSelectedCount();
-      document.querySelectorAll(".season-btn").forEach((btn, i) => {
-        const num = Number(btn.textContent.replace("S", ""));
-        btn.classList.toggle("active", num === activeSeason);
+      document.querySelectorAll(".season-tile").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.season) === activeSeason);
       });
       await loadSeasonEpisodes();
     }
@@ -818,8 +915,13 @@
         const isCached = cachedKeys.has(`cache:series:${encodeURIComponent(epId)}`);
         const isSel = selectedEpisodes.has(ep.episodeNumber);
         return `
-          <button id="ep-cell-${ep.episodeNumber}" title="${escapeAttr(ep.name)}" class="ep-btn mono ${isCached ? "cached" : ""} ${isSel ? "selected" : ""}" onclick="toggleEpisode(${ep.episodeNumber})">
-            E${String(ep.episodeNumber).padStart(2, "0")}
+          <button id="ep-cell-${ep.episodeNumber}" data-ep="${ep.episodeNumber}" class="ep-card ${isCached ? "cached" : ""} ${isSel ? "selected" : ""}" onclick="toggleEpisode(${ep.episodeNumber})">
+            ${ep.stillPath
+              ? `<img src="${ep.stillPath}" alt="E${ep.episodeNumber}" loading="lazy" />`
+              : `<div class="ep-still-empty mono">E${String(ep.episodeNumber).padStart(2, "0")}</div>`
+            }
+            <div class="mono" style="font-size:0.76rem; font-weight:700;">E${String(ep.episodeNumber).padStart(2, "0")}</div>
+            <div style="font-size:0.74rem; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ep.name)}</div>
           </button>
         `;
       }).join("");
@@ -833,8 +935,8 @@
     }
 
     function selectAllEpisodes() {
-      document.querySelectorAll("#episode-grid .ep-btn").forEach((btn) => {
-        const num = Number(btn.textContent.replace("E", ""));
+      document.querySelectorAll("#episode-grid .ep-card").forEach((btn) => {
+        const num = Number(btn.dataset.ep);
         if (num) selectedEpisodes.add(num);
       });
       refreshEpisodeHighlights();
@@ -854,8 +956,8 @@
     }
 
     function refreshEpisodeHighlights() {
-      document.querySelectorAll("#episode-grid .ep-btn").forEach((btn) => {
-        const num = Number(btn.textContent.replace("E", ""));
+      document.querySelectorAll("#episode-grid .ep-card").forEach((btn) => {
+        const num = Number(btn.dataset.ep);
         btn.classList.toggle("selected", selectedEpisodes.has(num));
       });
       updateSelectedCount();
@@ -905,12 +1007,13 @@
       const qText = document.getElementById("queue-text");
       banner.style.display = "flex";
 
+      let totalSaved = 0;
       for (let i = 0; i < list.length; i++) {
         if (queueAbort) break;
         const epNum = list[i];
         qText.textContent = `Caching ${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${list.length})`;
         const streamId = `${activeShow.streamBaseId}:${activeSeason}:${epNum}`;
-        await api("/api/cache/fetch", {
+        const r = await api("/api/cache/fetch", {
           method: "POST",
           body: JSON.stringify({
             type: "series",
@@ -922,12 +1025,14 @@
             autoPick: true
           })
         });
+        if (r.saved) totalSaved += (r.count || 1);
         await new Promise((r) => setTimeout(r, 1200));
       }
 
       banner.style.display = "none";
       await loadState();
       await loadSeasonEpisodes();
+      alert(`Finished. Saved ${totalSaved} episode cache entry/entries.`);
     }
 
     function openManualModal(ctx) {
@@ -953,6 +1058,7 @@
       if (!manualContext) return;
       const checkedIndices = [...document.querySelectorAll(".manual-chk:checked")].map((el) => Number(el.value));
       const selectedLinks = checkedIndices.map((i) => manualContext.candidates[i]).filter(Boolean);
+      if (!selectedLinks.length) return alert("Pick at least one link.");
       await api("/api/cache/save", {
         method: "POST",
         body: JSON.stringify({
