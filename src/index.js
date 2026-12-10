@@ -8,12 +8,14 @@ const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 
 const DEFAULT_SETTINGS = {
   defaultTtlMinutes: 60,
-  tvMaxSizeMb: 600,
+  tvMaxSizeMb: 800,
   capSeriesAt720p: true,
   fallbackLowRes: true,
   autoPickDefault: true,
   checkLiveness: false,
-  blockedProviders: ["cam", "hdcam", "ts", "telesync", "tc", "scr", "r5", "sample"],
+  blockedQualityTags: ["CAM", "HDCAM", "TS", "TELESYNC", "TC", "SCR", "R5", "WORKPRINT"],
+  discoveredProviders: [],
+  blockedProviders: [],
   trustedProviders: []
 };
 
@@ -52,21 +54,54 @@ async function saveAppState(kv, state) {
   await kv.put("app:state", JSON.stringify(state));
 }
 
-function parseStreamMeta(stream) {
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extractProviderName(stream, addonName) {
+  const full = `${stream?.name || ""}\n${stream?.title || ""}\n${stream?.description || ""}`;
+
+  // Pattern 1: "Host: MovieBoxProviderIN"
+  const hostMatch = full.match(/Host:\s*([^\n·|]+)/i);
+  if (hostMatch) return hostMatch[1].trim();
+
+  // Pattern 2: "alpha: VidSrc.su" or "hakunaymatata: Braflix"
+  const colonSource = full.match(/(?:alpha|beta|source|provider|server|hakunaymatata)\s*:\s*([^\n·|]+)/i);
+  if (colonSource) return colonSource[1].trim();
+
+  // Pattern 3: "CNCVerse | 1080p | MovieBoxProviderIN"
+  const pipeParts = (stream?.name || "").split("|").map((p) => p.trim()).filter(Boolean);
+  if (pipeParts.length >= 2) {
+    const candidate = pipeParts[pipeParts.length - 1];
+    if (!/^(1080p|720p|480p|2160p|4k|directo)$/i.test(candidate)) {
+      return candidate;
+    }
+  }
+
+  // Pattern 4: Second or third line of title (e.g. "Directo", "Vexo")
+  const lines = full.split("\n").map((l) => l.replace(/^[^\w]+/, "").trim()).filter(Boolean);
+  for (const line of lines) {
+    if (/^(1080p|720p|480p|2160p|4k|specs|audio|subs|size|support|december|click)/i.test(line)) continue;
+    if (addonName && line.toLowerCase() === addonName.toLowerCase()) continue;
+    if (line.length >= 2 && line.length <= 36) return line;
+  }
+
+  return addonName || "Direct";
+}
+
+function parseStreamMeta(stream, addonName) {
   const hay = [
     stream?.name || "",
     stream?.title || "",
     stream?.description || "",
-    stream?.behaviorHints?.filename || "",
-    stream?.url || ""
+    stream?.behaviorHints?.filename || ""
   ].join(" ");
-
-  const lower = hay.toLowerCase();
 
   let resolution = "unknown";
   if (/\b(2160p|4k|uhd)\b/i.test(hay)) resolution = "2160p";
   else if (/\b1080p\b/i.test(hay)) resolution = "1080p";
   else if (/\b720p\b/i.test(hay)) resolution = "720p";
+  else if (/\b540p\b/i.test(hay)) resolution = "540p";
   else if (/\b480p\b/i.test(hay)) resolution = "480p";
   else if (/\b(360p|sd)\b/i.test(hay)) resolution = "360p";
 
@@ -74,22 +109,25 @@ function parseStreamMeta(stream) {
   if (typeof stream?.behaviorHints?.videoSize === "number" && stream.behaviorHints.videoSize > 0) {
     sizeMb = Math.round(stream.behaviorHints.videoSize / (1024 * 1024));
   } else {
-    const gbMatch = hay.match(/\b(\d+(?:\.\d+)?)\s*GB\b/i);
-    const mbMatch = hay.match(/\b(\d+(?:\.\d+)?)\s*MB\b/i);
+    const gbMatch = hay.match(/~?\s*(\d+(?:\.\d+)?)\s*GB\b/i);
+    const mbMatch = hay.match(/~?\s*(\d+(?:\.\d+)?)\s*MB\b/i);
     if (gbMatch) sizeMb = Math.round(parseFloat(gbMatch[1]) * 1024);
     else if (mbMatch) sizeMb = Math.round(parseFloat(mbMatch[1]));
   }
 
-  const firstLine = (stream?.title || stream?.name || "").split("\n")[0].trim();
-  const provider = (firstLine || stream?.name || "provider").slice(0, 48).toLowerCase();
-
-  return { resolution, sizeMb, provider, lower };
+  const provider = extractProviderName(stream, addonName);
+  return { resolution, sizeMb, provider, hay };
 }
 
 function isDirectPlayableStream(stream) {
   if (!stream || typeof stream !== "object") return false;
   if (typeof stream.url !== "string" || !/^https?:\/\//i.test(stream.url)) return false;
   if (stream.externalUrl) return false;
+  // Ignore donation / info banners that have no real media stream URL
+  const combined = `${stream.name || ""} ${stream.title || ""}`.toLowerCase();
+  if (combined.includes("support the project") && !stream.url.match(/\.(mp4|m3u8|mkv|webm)|stream|play|video|cdn|proxy|token/i)) {
+    return false;
+  }
   return true;
 }
 
@@ -99,16 +137,11 @@ async function checkUrlAlive(url, timeoutMs = 2500) {
   try {
     const res = await fetch(url, {
       method: "GET",
-      headers: { Range: "bytes=0-1023" },
+      headers: { Range: "bytes=0-511" },
       signal: controller.signal,
       redirect: "follow"
     });
-    if (!res.ok && res.status !== 206) return false;
-    const ct = (res.headers.get("content-type") || "").toLowerCase();
-    if (ct.includes("text/html")) return false;
-    const text = await res.text();
-    if (/^\s*<!doctype html|<html\b/i.test(text)) return false;
-    return true;
+    return res.ok || res.status === 206;
   } catch {
     return false;
   } finally {
@@ -117,18 +150,21 @@ async function checkUrlAlive(url, timeoutMs = 2500) {
 }
 
 function rankResolution(res) {
-  const order = { "2160p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1, "unknown": 0 };
-  return order[res] ?? 0;
+  const order = { "2160p": 6, "1080p": 5, "720p": 4, "540p": 3, "480p": 2, "360p": 1, "unknown": 2 };
+  return order[res] ?? 2;
 }
 
 function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick) {
-  const blockedGlobal = (settings.blockedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean);
-  const blockedAddon = (addonConfig.blockedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean);
-  const allowedAddon = (addonConfig.allowedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean);
-  const trustedSet = new Set([
-    ...(settings.trustedProviders || []).map((s) => s.toLowerCase().trim()),
-    ...(addonConfig.trustedProviders || []).map((s) => s.toLowerCase().trim())
-  ]);
+  const blockedTags = (settings.blockedQualityTags || DEFAULT_SETTINGS.blockedQualityTags)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const blockedProviders = new Set(
+    (settings.blockedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean)
+  );
+  const trustedProviders = new Set(
+    (settings.trustedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean)
+  );
 
   const seenUrls = new Set();
   const candidates = [];
@@ -141,19 +177,22 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
     if (seenUrls.has(cleanUrl)) continue;
     seenUrls.add(cleanUrl);
 
-    const meta = parseStreamMeta(stream);
-    const allBlocked = [...blockedGlobal, ...blockedAddon];
-    if (allBlocked.some((tag) => meta.lower.includes(tag) || meta.provider.includes(tag))) {
-      continue;
-    }
-    if (allowedAddon.length > 0 && !allowedAddon.some((tag) => meta.lower.includes(tag) || meta.provider.includes(tag))) {
-      continue;
-    }
+    const meta = parseStreamMeta(stream, addonConfig.name);
+
+    // Whole-word match only so "TS" never matches "supporters"
+    const hasBlockedTag = blockedTags.some((tag) => {
+      const rx = new RegExp(`\\b${escapeRegex(tag)}\\b`, "i");
+      return rx.test(meta.hay);
+    });
+    if (hasBlockedTag) continue;
+
+    if (blockedProviders.has(meta.provider.toLowerCase())) continue;
+
     if (type === "series" && settings.tvMaxSizeMb && meta.sizeMb && meta.sizeMb > Number(settings.tvMaxSizeMb)) {
       continue;
     }
 
-    const isTrusted = trustedSet.has(meta.provider) || [...trustedSet].some((t) => t && meta.lower.includes(t));
+    const isTrusted = trustedProviders.has(meta.provider.toLowerCase());
 
     candidates.push({
       id: crypto.randomUUID(),
@@ -166,7 +205,7 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
       trusted: isTrusted,
       stream: {
         name: stream.name || `${addonConfig.name} · ${meta.resolution}`,
-        title: stream.title || "",
+        title: stream.title || stream.description || "",
         url: cleanUrl,
         behaviorHints: stream.behaviorHints ? { ...stream.behaviorHints } : undefined
       }
@@ -187,7 +226,8 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
         pool = [];
       }
     } else if (settings.fallbackLowRes && pool.length > 0) {
-      pool = pool.slice(-2);
+      // If only 1080p+ exists and fallback is on, keep smallest available
+      pool = [...pool].sort((a, b) => (a.sizeMb || 9999) - (b.sizeMb || 9999)).slice(0, 2);
     } else {
       pool = upTo720;
     }
@@ -204,7 +244,7 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
   const cap = Number(addonConfig.maxLinksPerItem) > 0 ? Number(addonConfig.maxLinksPerItem) : 4;
   const picked = autoPick ? pool.slice(0, cap) : [];
 
-  return { candidates: pool.slice(0, 20), picked };
+  return { candidates: pool.slice(0, 25), picked };
 }
 
 function cacheKeyFor(type, id) {
@@ -311,12 +351,69 @@ export default {
       });
     }
 
+    if (path === "/api/addons/discover-providers" && request.method === "POST") {
+      const state = await getAppState(kv);
+      const enabledAddons = state.addons.filter((a) => a.enabled);
+      const found = new Set(state.settings.discoveredProviders || []);
+
+      // Probe with Fight Club (tt0137523) and HIMYM S01E07 (tt0460649:1:7)
+      const probes = [
+        { type: "movie", id: "tt0137523" },
+        { type: "series", id: "tt0460649:1:7" }
+      ];
+
+      for (const addon of enabledAddons) {
+        const base = baseUrlFromManifest(addon.manifestUrl);
+        for (const p of probes) {
+          try {
+            const res = await fetch(`${base}/stream/${p.type}/${encodeURIComponent(p.id)}.json`, {
+              signal: AbortSignal.timeout(5000)
+            });
+            if (!res.ok) continue;
+            const data = await res.json();
+            for (const s of data.streams || []) {
+              if (!isDirectPlayableStream(s)) continue;
+              const prov = extractProviderName(s, addon.name);
+              if (prov) found.add(prov);
+            }
+          } catch {}
+        }
+      }
+
+      state.settings.discoveredProviders = [...found];
+      await saveAppState(kv, state);
+      return jsonResponse({ providers: state.settings.discoveredProviders });
+    }
+
     if (path === "/api/settings" && request.method === "PUT") {
       const body = await request.json();
       const state = await getAppState(kv);
       state.settings = { ...state.settings, ...(body.settings || {}) };
       await saveAppState(kv, state);
       return jsonResponse({ ok: true, settings: state.settings });
+    }
+
+    if (path === "/api/tmdb/trending" && request.method === "GET") {
+      const [mRes, tRes] = await Promise.all([
+        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(TMDB_API_KEY)}`),
+        fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(TMDB_API_KEY)}`)
+      ]);
+      const [mData, tData] = await Promise.all([mRes.json(), tRes.json()]);
+
+      const mapItem = (r, mediaType) => ({
+        tmdbId: r.id,
+        mediaType,
+        title: r.title || r.name,
+        year: (r.release_date || r.first_air_date || "").slice(0, 4),
+        rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
+        posterPath: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : "",
+        overview: r.overview || ""
+      });
+
+      return jsonResponse({
+        movies: (mData.results || []).slice(0, 20).map((r) => mapItem(r, "movie")),
+        shows: (tData.results || []).slice(0, 20).map((r) => mapItem(r, "series"))
+      });
     }
 
     if (path === "/api/tmdb/search" && request.method === "GET") {
@@ -328,7 +425,7 @@ export default {
       const data = await res.json();
       const results = (data.results || [])
         .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-        .slice(0, 14)
+        .slice(0, 16)
         .map((r) => ({
           tmdbId: r.id,
           mediaType: r.media_type === "tv" ? "series" : "movie",
@@ -395,21 +492,29 @@ export default {
         .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
 
       const collected = [];
+      const foundProviders = new Set(state.settings.discoveredProviders || []);
 
       for (const addon of enabledAddons) {
         const base = baseUrlFromManifest(addon.manifestUrl);
         const endpoint = `${base}/stream/${type}/${encodeURIComponent(streamId)}.json`;
-        const timeout = Number(addon.timeoutMs) > 0 ? Number(addon.timeoutMs) : 5000;
+        const timeout = Number(addon.timeoutMs) > 0 ? Number(addon.timeoutMs) : 6500;
         try {
           const res = await fetch(endpoint, { signal: AbortSignal.timeout(timeout) });
           if (!res.ok) continue;
           const payload = await res.json();
           for (const s of payload.streams || []) {
             collected.push({ addon, stream: s });
+            if (isDirectPlayableStream(s)) {
+              const pName = extractProviderName(s, addon.name);
+              if (pName) foundProviders.add(pName);
+            }
           }
-        } catch {
-          // Skip timed-out or unreachable addon
-        }
+        } catch {}
+      }
+
+      if (foundProviders.size !== (state.settings.discoveredProviders || []).length) {
+        state.settings.discoveredProviders = [...foundProviders];
+        await saveAppState(kv, state);
       }
 
       let allCandidates = [];
