@@ -78,6 +78,35 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
+    /* Vault Locker Screen */
+    .vault-lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .vault-lock-screen.open {
+      display: flex;
+    }
+
+    .vault-lock-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      padding: 20px;
+      box-shadow: inset 0 1px 0 var(--bevel-top), 0 6px 0 var(--shadow-hard);
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -647,6 +676,24 @@
   </style>
 </head>
 <body>
+  <!-- VAULT LOCKER SCREEN (Shown on new browser/tab until unlocked) -->
+  <div id="vault-lock-screen" class="vault-lock-screen open">
+    <div class="vault-lock-card">
+      <div class="row" style="margin-bottom:10px;">
+        <span class="brand-mark"></span>
+        <strong style="font-size:1.1rem;">SaveForLater? Vault Locker</strong>
+      </div>
+      <div style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+        Enter your secret vault password to unlock your cookies and cached links in this browser session.
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input id="vault-unlock-input" type="password" placeholder="Secret vault password..." onkeydown="if(event.key==='Enter') unlockVault()" />
+        <button id="vault-unlock-btn" class="primary" onclick="unlockVault()">Unlock Vault</button>
+        <div id="vault-lock-error" class="mono" style="font-size:0.78rem; color:var(--danger-text); display:none;"></div>
+      </div>
+    </div>
+  </div>
+
   <header>
     <button class="brand" onclick="switchView('cookies')" title="Go to Cookie Vaults">
       <span class="brand-mark"></span>
@@ -673,7 +720,10 @@
     <!-- VIEW 1: COOKIE VAULTS & FORMATTER -->
     <section id="view-cookies" class="view active">
       <div class="hero-vault-panel">
-        <div class="panel-title">Active Cookie Vault Switcher</div>
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <div class="panel-title" style="margin:0;">Active Cookie Vault Switcher</div>
+          <button class="mono" onclick="lockVaultNow()" style="padding:4px 8px; font-size:0.75rem;">Lock Vault</button>
+        </div>
         <div id="vault-switcher-chips" class="chip-group"></div>
       </div>
 
@@ -819,6 +869,8 @@
   </nav>
 
   <script>
+    const SESSION_KEY = "sfl_vault_session_pw";
+
     let state = {
       cookies: [],
       activeCookieId: "world",
@@ -835,6 +887,61 @@
     let suggestTimer = null;
     let bannerHideTimer = null;
     let progressTickTimer = null;
+
+    function getSessionPassword() {
+      return sessionStorage.getItem(SESSION_KEY) || "";
+    }
+
+    function showLockScreen(errText = "") {
+      const lockEl = document.getElementById("vault-lock-screen");
+      const errEl = document.getElementById("vault-lock-error");
+      lockEl.classList.add("open");
+      if (errText) {
+        errEl.textContent = errText;
+        errEl.style.display = "block";
+      } else {
+        errEl.style.display = "none";
+      }
+      setTimeout(() => document.getElementById("vault-unlock-input")?.focus(), 50);
+    }
+
+    function hideLockScreen() {
+      document.getElementById("vault-lock-screen").classList.remove("open");
+      document.getElementById("vault-lock-error").style.display = "none";
+    }
+
+    function lockVaultNow() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("vault-unlock-input").value = "";
+      showLockScreen("Vault locked.");
+    }
+
+    async function unlockVault() {
+      const input = document.getElementById("vault-unlock-input");
+      const btn = document.getElementById("vault-unlock-btn");
+      const pw = input.value.trim();
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pw }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showLockScreen(data.error || "Incorrect vault password.");
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, pw);
+        hideLockScreen();
+        await loadState();
+        await loadTrending();
+      } catch {
+        showLockScreen("Could not reach server to verify password.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     function initSurfaceTheme() {
       const saved = localStorage.getItem("sfl_surface_theme") || "dark";
@@ -902,10 +1009,6 @@
       document.getElementById("cache-cookie-label").textContent = c.name;
     }
 
-    /**
-     * Show in-page status bar.
-     * Pass persistent = true while a fetch/task is actively running so it stays visible until 100% done.
-     */
     function showStatus(msg, pct = null, allowStop = false, persistent = false) {
       clearTimeout(bannerHideTimer);
       const banner = document.getElementById("queue-banner");
@@ -940,9 +1043,17 @@
 
     async function api(path, opts = {}) {
       const res = await fetch(path, {
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Vault-Password": getSessionPassword(),
+        },
         ...opts,
       });
+      if (res.status === 401) {
+        sessionStorage.removeItem(SESSION_KEY);
+        showLockScreen("Enter vault password to continue.");
+        return { locked: true, error: "Vault locked" };
+      }
       return res.json();
     }
 
@@ -960,6 +1071,8 @@
 
     async function loadState() {
       const data = await api("/api/state");
+      if (data.locked) return;
+      hideLockScreen();
       state = {
         cookies: Array.isArray(data.cookies) ? data.cookies : [],
         activeCookieId: data.activeCookieId || "world",
@@ -1051,6 +1164,7 @@
 
       showStatus("Saving cookie vault...", 50, false, true);
       const res = await api("/api/cookies", { method: "PUT", body: JSON.stringify({ cookies: nextCookies }) });
+      if (res.locked) return;
       state.cookies = res.cookies || nextCookies;
       nameInput.value = "";
       tokenInput.value = "";
@@ -1063,6 +1177,7 @@
         method: "POST",
         body: JSON.stringify({ activeCookieId: cookieId }),
       });
+      if (res.locked) return;
       state.activeCookieId = res.activeCookieId || cookieId;
       state.cached = res.cached || [];
       clearSearchAll(true);
@@ -1080,6 +1195,7 @@
       const nextCookies = [...state.cookies];
       nextCookies.splice(idx, 1);
       const res = await api("/api/cookies", { method: "PUT", body: JSON.stringify({ cookies: nextCookies }) });
+      if (res.locked) return;
       state.cookies = res.cookies || nextCookies;
       state.activeCookieId = res.activeCookieId || state.cookies[0].id;
       clearSearchAll(true);
@@ -1089,6 +1205,7 @@
 
     async function loadTrending() {
       const data = await api("/api/tmdb/trending");
+      if (data.locked) return;
       trendingData = { movies: data.movies || [], shows: data.shows || [] };
       renderPosterList("trending-movies", trendingData.movies, "tmovie");
       renderPosterList("trending-shows", trendingData.shows, "tshow");
@@ -1103,6 +1220,7 @@
       }
       suggestTimer = setTimeout(async () => {
         const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+        if (data.locked) return;
         const results = (data.results || []).slice(0, 6);
         const sBox = document.getElementById("suggestions-box");
         if (!results.length || document.getElementById("tmdb-query").value.trim() !== q) {
@@ -1153,6 +1271,7 @@
       closeEpisodesDrawer();
       showStatus(`Searching "${q}"...`, 50, false, true);
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+      if (data.locked) return;
       searchItems = data.results || [];
       renderPosterList("search-results", searchItems, "search");
       showStatus(`Found ${searchItems.length} title(s) (100%).`, 100, false, false);
@@ -1259,6 +1378,7 @@
           });
 
           clearInterval(progressTickTimer);
+          if (res.locked) return;
           await loadState();
 
           if (res.saved) {
@@ -1307,6 +1427,7 @@
                 autoPick: true,
               }),
             });
+            if (r.locked) break;
             if (r.saved) cachedCount += 1;
 
             if (i < episodes.length - 1 && !queueAbort) {
@@ -1536,8 +1657,12 @@
     }, 1000);
 
     initSurfaceTheme();
-    loadState();
-    loadTrending();
+    if (getSessionPassword()) {
+      loadState();
+      loadTrending();
+    } else {
+      showLockScreen();
+    }
   </script>
 </body>
 </html>
