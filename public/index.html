@@ -331,7 +331,6 @@
       box-shadow: inset 0 1px 0 var(--bevel-top), 0 4px 0 var(--shadow-hard);
     }
 
-    /* Live Theme-Adaptive Quota Meter */
     @keyframes quotaPulseScan {
       0% { background-position: 0% 50%; }
       100% { background-position: 200% 50%; }
@@ -364,7 +363,7 @@
       background: var(--bg);
       border: 1px solid var(--border);
       overflow: hidden;
-      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
     }
 
     .quota-fill {
@@ -374,7 +373,7 @@
       background-image: linear-gradient(
         110deg,
         rgba(255, 255, 255, 0) 25%,
-        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.3) 50%,
         rgba(255, 255, 255, 0) 75%
       );
       background-size: 200% 100%;
@@ -789,7 +788,6 @@
   </style>
 </head>
 <body>
-  <!-- VAULT LOCKER SCREEN -->
   <div id="vault-lock-screen" class="vault-lock-screen open">
     <div class="vault-lock-card">
       <div class="row" style="margin-bottom:10px;">
@@ -830,7 +828,6 @@
       </div>
     </div>
 
-    <!-- VIEW 1: COOKIE VAULTS & FORMATTER -->
     <section id="view-cookies" class="view active">
       <div class="hero-vault-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
@@ -895,7 +892,6 @@
       </div>
     </section>
 
-    <!-- VIEW 2: SEARCH & TRENDING -->
     <section id="view-search" class="view">
       <div class="panel">
         <div class="panel-title">Search Movies &amp; TV Shows (<span id="search-cookie-label" class="mono">world</span>)</div>
@@ -923,7 +919,6 @@
       </div>
     </section>
 
-    <!-- VIEW 3: GLOBAL FAVORITES -->
     <section id="view-favorites" class="view">
       <div class="panel">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -945,7 +940,6 @@
       </div>
     </section>
 
-    <!-- VIEW 4: CACHED LINKS -->
     <section id="view-cache" class="view">
       <div class="panel">
         <div class="panel-title">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">world</span>)</div>
@@ -953,7 +947,6 @@
       </div>
     </section>
 
-    <!-- SHARED SEASONS & EPISODES DRAWER -->
     <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
       <div class="drawer-header">
         <div>
@@ -1119,18 +1112,19 @@
       let g = parseInt(clean.slice(2, 4), 16);
       let b = parseInt(clean.slice(4, 6), 16);
       if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
-        return isLightMode ? "#9e772b" : "#cfa655";
+        return isLightMode ? "#8a6319" : "#cfa655";
       }
 
-      const neutral = isLightMode ? 96 : 122;
+      const neutral = isLightMode ? 88 : 122;
       r = Math.round(r * 0.72 + neutral * 0.28);
       g = Math.round(g * 0.72 + neutral * 0.28);
       b = Math.round(b * 0.72 + neutral * 0.28);
 
+      // Keep light-mode accent dark enough for high contrast with white button text
       if (isLightMode) {
-        r = Math.min(185, r);
-        g = Math.min(165, g);
-        b = Math.min(185, b);
+        r = Math.min(156, r);
+        g = Math.min(138, g);
+        b = Math.min(156, b);
       }
 
       const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
@@ -1152,7 +1146,7 @@
       const g = parseInt(clean.slice(2, 4), 16) || 166;
       const b = parseInt(clean.slice(4, 6), 16) || 85;
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      document.documentElement.style.setProperty("--accent-ink", lum > 0.54 ? "#121215" : "#f5f5f8");
+      document.documentElement.style.setProperty("--accent-ink", lum > 0.55 ? "#121215" : "#f7f7fa");
 
       document.getElementById("active-cookie-pill").textContent = c.name;
       document.getElementById("search-cookie-label").textContent = c.name;
@@ -1254,7 +1248,6 @@
       showStatus("Preferences saved (100%).", 100, false, false);
     }
 
-    // --- Live FebBox Quota Checks ---
     async function checkCookieQuota(cookieId) {
       if (!cookieId) return;
       quotaLoadingIds.add(cookieId);
@@ -1305,7 +1298,7 @@
         return `
           <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
             <div class="quota-meta-row mono">
-              <span style="color:var(--muted);">Checking FebBox flow quota...</span>
+              <span style="color:var(--muted);">Reading user_cards flow...</span>
               <span style="color:${escapeAttr(dotColor)};">LIVE</span>
             </div>
             <div class="quota-track">
@@ -1345,41 +1338,30 @@
         return `
           <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
             <div class="quota-meta-row mono">
-              <span style="color:var(--ok-bright);">Token Reachable · Flow hidden by host</span>
+              <span style="color:var(--danger-text);">Flow data unavailable</span>
               <span>${q.latencyMs}ms</span>
             </div>
-            <div class="quota-track"><div class="quota-fill" style="width:100%; opacity:0.45;"></div></div>
+            <div class="quota-track"><div class="quota-fill is-low" style="width:0%;"></div></div>
           </div>
         `;
       }
 
-      if (q.status === "UNREACHABLE" || !q.healthy && q.remainingMB <= 0) {
-        return `
-          <div class="quota-box">
-            <div class="quota-meta-row mono">
-              <span style="color:var(--danger-text);">0.00 GB left (${q.remainingMB || 0} MB) · ${q.status}</span>
-              <span>${q.latencyMs}ms</span>
-            </div>
-            <div class="quota-track"><div class="quota-fill is-low" style="width:4%;"></div></div>
-          </div>
-        `;
-      }
-
-      const pctLeft = q.limitMB > 0 ? Math.max(3, Math.min(100, Math.round((q.remainingMB / q.limitMB) * 100))) : 0;
-      const isLow = pctLeft <= 15;
+      const usedPct = q.limitMB > 0 ? Math.max(0, Math.min(100, Math.round((q.usageMB / q.limitMB) * 100))) : 0;
+      const leftPct = q.limitMB > 0 ? Math.max(0, Math.min(100, Math.round((q.remainingMB / q.limitMB) * 100))) : 0;
+      const isLow = leftPct <= 15 && !q.isVip;
       const tierBadge = q.isVip ? "VIP" : "FREE";
 
       return `
         <div class="quota-box" style="--cookie-tone:${escapeAttr(dotColor)};">
           <div class="quota-meta-row mono">
             <span>
-              <strong style="color:${isLow ? "var(--danger-text)" : escapeAttr(dotColor)};">${q.remainingGB} GB</strong>
-              <span style="color:var(--muted);">/ ${q.limitGB} GB (${q.remainingMB} MB left)</span>
+              <strong style="color:${isLow ? "var(--danger-text)" : escapeAttr(dotColor)};">${q.remainingGB} GB left</strong>
+              <span style="color:var(--muted);">(${q.usageGB} GB / ${q.limitGB} GB used · ${q.remainingMB} MB left)</span>
             </span>
-            <span style="color:var(--muted);">${tierBadge} · ${pctLeft}% · ${q.latencyMs}ms</span>
+            <span style="color:var(--muted);">${tierBadge} · ${usedPct}% used · ${q.latencyMs}ms</span>
           </div>
           <div class="quota-track">
-            <div class="quota-fill ${isLow ? "is-low" : ""}" style="width:${pctLeft}%;"></div>
+            <div class="quota-fill ${isLow ? "is-low" : ""}" style="width:${leftPct}%;"></div>
           </div>
         </div>
       `;
@@ -1500,7 +1482,6 @@
       showStatus("Removed cookie vault (100%).", 100, false, false);
     }
 
-    // --- Global Favorites Helpers ---
     function isFavorited(tmdbId, mediaType) {
       return (state.favorites || []).some(
         (f) => String(f.tmdbId) === String(tmdbId) && f.mediaType === mediaType
