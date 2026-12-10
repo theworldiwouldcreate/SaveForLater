@@ -1,0 +1,15 @@
+{
+  "name": "saveforlater",
+  "main": "src/index.js",
+  "compatibility_date": "2025-05-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SFL_CACHE",
+      "id": "YOUR_KV_NAMESPACE_ID"
+    }
+  ]
+}
