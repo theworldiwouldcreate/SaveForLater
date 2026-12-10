@@ -47,7 +47,6 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    /* Clean Top Bar */
     header {
       position: sticky;
       top: 0;
@@ -82,32 +81,33 @@
       flex-shrink: 0;
     }
 
-    /* Fixed Bottom Navigation Bar */
+    /* Elevated, larger bottom navigation bar for easy thumb reach */
     .bottom-nav {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 14px;
+      left: 10px;
+      right: 10px;
       z-index: 35;
-      background: rgba(14, 14, 16, 0.98);
-      border-top: 2px solid var(--border);
+      background: rgba(20, 20, 25, 0.98);
+      border: 2px solid var(--gold);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      height: 54px;
+      height: 60px;
     }
 
     .bottom-nav button {
       border: 0;
       border-right: 1px solid var(--border);
       background: transparent;
-      color: var(--muted);
-      font-size: 0.86rem;
+      color: var(--text);
+      font-size: 0.92rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       height: 100%;
+      padding: 0 6px;
     }
 
     .bottom-nav button:last-child {
@@ -117,6 +117,7 @@
     .bottom-nav button.active-tab {
       background: var(--gold);
       color: #0e0e10;
+      font-weight: 800;
     }
 
     button, input {
@@ -137,6 +138,11 @@
 
     button:active {
       transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
     }
 
     button.primary {
@@ -161,7 +167,7 @@
     main {
       max-width: 1020px;
       margin: 0 auto;
-      padding: 14px 12px 84px;
+      padding: 14px 12px 96px;
     }
 
     .view {
@@ -200,33 +206,86 @@
       align-items: center;
     }
 
-    .addon-item {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px;
+    /* Add-on Card Styled Like Reference Add-on Card */
+    .addon-card {
       border: 1px solid var(--border);
       background: var(--surface-2);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .addon-card.off {
+      opacity: 0.52;
+    }
+
+    .addon-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 8px;
     }
 
-    .addon-item.off {
-      opacity: 0.55;
+    .addon-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .addon-logo-fallback {
+      width: 44px;
+      height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .addon-config-drawer {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .addon-config-drawer.open {
+      display: block;
+    }
+
+    .provider-group {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .provider-group-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
     }
 
     .chip-group {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 12px;
     }
 
     .chip {
       padding: 6px 10px;
-      font-size: 0.8rem;
-      background: var(--surface-2);
+      font-size: 0.78rem;
+      background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
     }
@@ -261,7 +320,7 @@
       cursor: pointer;
     }
 
-    /* Search Autocomplete Suggestions */
+    /* Search Suggestions */
     .search-wrap {
       position: relative;
     }
@@ -291,10 +350,6 @@
       border-left: 0;
       border-right: 0;
       border-top: 0;
-    }
-
-    .suggestion-row:hover {
-      background: rgba(245, 196, 81, 0.12);
     }
 
     .suggestion-row img {
@@ -395,12 +450,12 @@
     }
 
     .poster-actions button {
-      padding: 6px 7px;
+      padding: 7px 8px;
       font-size: 0.76rem;
       width: 100%;
     }
 
-    /* Inline Split Seasons & Episodes Drawer */
+    /* Inline Seasons & Episodes Drawer */
     .drawer {
       display: none;
       opacity: 0;
@@ -517,16 +572,34 @@
       background: rgba(18, 105, 94, 0.32);
     }
 
+    /* In-app progress & toast banner (replaces browser popups) */
     .status-banner {
-      background: var(--teal);
-      border: 1px solid var(--teal-bright);
+      background: var(--surface-2);
+      border: 2px solid var(--teal-bright);
       padding: 10px 12px;
       margin-bottom: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+
+    .status-banner.open {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.85rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--teal-bright);
+      transition: width 180ms var(--ease);
     }
 
     .cached-card {
@@ -577,13 +650,18 @@
       <span class="brand-mark"></span>
       <span>SaveForLater?</span>
     </button>
-    <button class="secondary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+    <button id="copy-manifest-btn" class="secondary mono" onclick="copyManifestUrl()">Copy Manifest</button>
   </header>
 
   <main>
-    <div id="queue-banner" class="status-banner" style="display:none;">
-      <span id="queue-text" class="mono">Queue idle</span>
-      <button class="danger" onclick="stopBatchQueue()">Stop</button>
+    <div id="queue-banner" class="status-banner">
+      <div class="row" style="justify-content:space-between;">
+        <span id="queue-text" class="mono">Ready</span>
+        <button id="queue-stop-btn" class="danger" onclick="stopBatchQueue()">Stop</button>
+      </div>
+      <div class="progress-track">
+        <div id="queue-progress" class="progress-fill"></div>
+      </div>
     </div>
 
     <!-- VIEW 1: ADD-ONS & RULES -->
@@ -602,25 +680,25 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title">Quick Filter &amp; Timer Presets (Tap to Select)</div>
+        <div class="panel-title">Cache Timer &amp; Stream Filter Presets</div>
 
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">DEFAULT CACHE TIMER</div>
-        <div id="ttl-chips" class="chip-group"></div>
+        <div id="ttl-chips" class="chip-group" style="margin-bottom:12px;"></div>
 
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:5px;">TV EPISODE MAX FILE SIZE</div>
-        <div id="size-chips" class="chip-group"></div>
+        <div id="size-chips" class="chip-group" style="margin-bottom:12px;"></div>
 
         <div class="row" style="margin-bottom:14px;">
           <label class="inline"><input id="set-720p-cap" type="checkbox" onchange="saveSettings()" /> Series: keep up to 720p only</label>
-          <label class="inline"><input id="set-fallback-low" type="checkbox" onchange="saveSettings()" /> Fallback to lower/other res if needed</label>
+          <label class="inline"><input id="set-fallback-low" type="checkbox" onchange="saveSettings()" /> Fallback to other resolutions if needed</label>
           <label class="inline"><input id="set-liveness" type="checkbox" onchange="saveSettings()" /> Strict URL check before saving</label>
         </div>
 
-        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-          <span style="font-size:0.78rem; color:var(--muted);">DISCOVERED PROVIDERS (TAP: NEUTRAL → TRUSTED ★ → BLOCKED ✕)</span>
-          <button onclick="scanAddonProviders()">Scan Add-ons for Providers</button>
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <span style="font-size:0.78rem; color:var(--muted);">PROVIDERS BY ADD-ON (TAP: NEUTRAL → TRUSTED ★ → BLOCKED ✕)</span>
+          <button onclick="scanAddonProviders()">Scan Providers</button>
         </div>
-        <div id="provider-chips" class="chip-group"></div>
+        <div id="provider-groups"></div>
       </div>
     </section>
 
@@ -630,7 +708,7 @@
         <div class="panel-title">Search Movies &amp; TV Shows</div>
         <div class="search-wrap">
           <div class="row">
-            <input id="tmdb-query" type="text" placeholder="Type title for instant suggestions..." style="flex:1; min-width:180px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
+            <input id="tmdb-query" type="text" placeholder="Type title for suggestions..." style="flex:1; min-width:180px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runTmdbSearch()" />
             <button class="primary" onclick="runTmdbSearch()">Search</button>
             <button onclick="clearSearchAll()">Clear</button>
           </div>
@@ -639,7 +717,7 @@
         <div id="search-results" class="poster-grid"></div>
       </div>
 
-      <!-- INLINE SPLIT SEASONS & EPISODES DRAWER -->
+      <!-- INLINE SEASONS & EPISODES DRAWER -->
       <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
         <div class="drawer-header">
           <div>
@@ -664,7 +742,7 @@
         </div>
 
         <div class="row" style="margin-top:12px;">
-          <button class="primary" onclick="cacheSelectedEpisodes(true)">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
+          <button id="cache-eps-btn" class="primary" onclick="cacheSelectedEpisodes(true)">Cache Selected (<span id="selected-ep-count" class="mono">0</span>)</button>
           <button class="secondary" onclick="cacheSelectedEpisodes(false)">Manual Pick (1st)</button>
         </div>
       </aside>
@@ -692,7 +770,7 @@
     </section>
   </main>
 
-  <!-- BOTTOM NAVIGATION BAR -->
+  <!-- ELEVATED BOTTOM NAVIGATION BAR -->
   <nav class="bottom-nav" aria-label="Primary Navigation">
     <button id="tab-addons" class="active-tab" onclick="switchView('addons')">Add-ons</button>
     <button id="tab-search" onclick="switchView('search')">Search</button>
@@ -721,6 +799,26 @@
     let queueAbort = false;
     let manualContext = null;
     let suggestTimer = null;
+    let bannerHideTimer = null;
+
+    function showStatus(msg, pct = null, allowStop = false) {
+      clearTimeout(bannerHideTimer);
+      const banner = document.getElementById("queue-banner");
+      const qText = document.getElementById("queue-text");
+      const fill = document.getElementById("queue-progress");
+      const stopBtn = document.getElementById("queue-stop-btn");
+      banner.classList.add("open");
+      qText.textContent = msg;
+      stopBtn.style.display = allowStop ? "inline-block" : "none";
+      if (typeof pct === "number") {
+        fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      }
+      if (!allowStop) {
+        bannerHideTimer = setTimeout(() => {
+          banner.classList.remove("open");
+        }, 3800);
+      }
+    }
 
     function switchView(name) {
       const apply = () => {
@@ -748,7 +846,11 @@
     function copyManifestUrl() {
       const url = `${location.origin}/manifest.json`;
       navigator.clipboard?.writeText(url);
-      alert(`Copied add-on URL:\n${url}`);
+      const btn = document.getElementById("copy-manifest-btn");
+      const prev = btn.textContent;
+      btn.textContent = "Copied!";
+      showStatus(`Manifest URL copied: ${url}`, 100, false);
+      setTimeout(() => { btn.textContent = prev; }, 1600);
     }
 
     async function loadState() {
@@ -781,30 +883,42 @@
         { label: "No Limit", val: 0 }
       ];
       document.getElementById("size-chips").innerHTML = sizeOptions.map((o) => `
-        <button class="chip mono ${(s.tvMaxSizeMb ?? 800) === o.val ? "selected" : ""}" onclick="setSizePreset(${o.val})">${o.label}</button>
+        <button class="chip mono ${(s.tvMaxSizeMb ?? 0) === o.val ? "selected" : ""}" onclick="setSizePreset(${o.val})">${o.label}</button>
       `).join("");
 
       document.getElementById("set-720p-cap").checked = Boolean(s.capSeriesAt720p);
       document.getElementById("set-fallback-low").checked = Boolean(s.fallbackLowRes);
       document.getElementById("set-liveness").checked = Boolean(s.checkLiveness);
 
-      const discovered = s.discoveredProviders || [];
       const trusted = new Set((s.trustedProviders || []).map((x) => x.toLowerCase()));
       const blocked = new Set((s.blockedProviders || []).map((x) => x.toLowerCase()));
 
-      const pBox = document.getElementById("provider-chips");
-      if (!discovered.length) {
-        pBox.innerHTML = `<span style="font-size:0.8rem; color:var(--muted);">Tap "Scan Add-ons for Providers" to load selectable providers from your add-ons.</span>`;
-      } else {
-        pBox.innerHTML = discovered.map((p) => {
-          const low = p.toLowerCase();
-          let cls = "chip";
-          let badge = "";
-          if (trusted.has(low)) { cls += " trusted"; badge = " ★"; }
-          else if (blocked.has(low)) { cls += " blocked"; badge = " ✕"; }
-          return `<button class="${cls}" onclick="cycleProviderState('${escapeAttr(p)}')">${escapeHtml(p)}${badge}</button>`;
-        }).join("");
+      const groupsBox = document.getElementById("provider-groups");
+      const addonsWithProviders = (state.addons || []).filter((a) => Array.isArray(a.providers) && a.providers.length > 0);
+
+      if (!addonsWithProviders.length) {
+        groupsBox.innerHTML = `<div style="font-size:0.8rem; color:var(--muted);">Tap "Scan Providers" to group providers under each add-on with its logo.</div>`;
+        return;
       }
+
+      groupsBox.innerHTML = addonsWithProviders.map((addon) => `
+        <div class="provider-group">
+          <div class="provider-group-head">
+            ${renderAddonLogoHtml(addon, 24)}
+            <span>${escapeHtml(addon.name)}</span>
+          </div>
+          <div class="chip-group">
+            ${addon.providers.map((p) => {
+              const low = p.toLowerCase();
+              let cls = "chip";
+              let badge = "";
+              if (trusted.has(low)) { cls += " trusted"; badge = " ★"; }
+              else if (blocked.has(low)) { cls += " blocked"; badge = " ✕"; }
+              return `<button class="${cls}" onclick="cycleProviderState('${escapeAttr(p)}')">${escapeHtml(p)}${badge}</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
     }
 
     async function setTtlPreset(mins) {
@@ -840,9 +954,13 @@
     }
 
     async function scanAddonProviders() {
+      showStatus("Scanning enabled add-ons for providers...", 45, false);
       const res = await api("/api/addons/discover-providers", { method: "POST" });
-      state.settings.discoveredProviders = res.providers || [];
+      if (Array.isArray(res.addons)) {
+        state.addons = res.addons;
+      }
       renderRulesUI();
+      showStatus("Provider scan complete (100%).", 100, false);
     }
 
     async function saveSettings() {
@@ -856,22 +974,32 @@
       const input = document.getElementById("new-addon-url");
       const raw = input.value.trim();
       if (!raw) return;
+      showStatus("Inspecting manifest...", 40, false);
       const info = await api("/api/addons/inspect", { method: "POST", body: JSON.stringify({ manifestUrl: raw }) });
-      if (info.error) return alert(info.error);
+      if (info.error) {
+        showStatus(`Error: ${info.error}`, 100, false);
+        return;
+      }
 
       const nextPriority = state.addons.length + 1;
       state.addons.push({
         id: info.id + "-" + Date.now().toString(36),
         name: info.name,
+        logo: info.logo || "",
+        version: info.version || "1.0.0",
+        types: info.types || ["movie", "series"],
+        resources: info.resources || ["stream"],
         manifestUrl: info.manifestUrl,
         enabled: true,
         priority: nextPriority,
-        timeoutMs: 6500,
-        maxLinksPerItem: 4
+        timeoutMs: 7000,
+        maxLinksPerItem: 5,
+        providers: []
       });
       await persistAddons();
       input.value = "";
       renderAddons();
+      showStatus(`Added ${info.name} (100%).`, 100, false);
     }
 
     async function persistAddons() {
@@ -881,6 +1009,17 @@
 
     async function toggleAddon(idx) {
       state.addons[idx].enabled = !state.addons[idx].enabled;
+      await persistAddons();
+      renderAddons();
+      renderRulesUI();
+    }
+
+    function toggleAddonConfig(idx) {
+      document.getElementById(`addon-cfg-${idx}`)?.classList.toggle("open");
+    }
+
+    async function setAddonMaxLinks(idx, count) {
+      state.addons[idx].maxLinksPerItem = count;
       await persistAddons();
       renderAddons();
     }
@@ -893,12 +1032,22 @@
       state.addons[target] = temp;
       await persistAddons();
       renderAddons();
+      renderRulesUI();
     }
 
     async function removeAddon(idx) {
       state.addons.splice(idx, 1);
       await persistAddons();
       renderAddons();
+      renderRulesUI();
+    }
+
+    function renderAddonLogoHtml(addon, size = 44) {
+      if (addon.logo) {
+        return `<img class="addon-logo" style="width:${size}px;height:${size}px;" src="${escapeAttr(addon.logo)}" alt="" loading="lazy" />`;
+      }
+      const ch = (addon.name || "A").slice(0, 1).toUpperCase();
+      return `<div class="addon-logo-fallback" style="width:${size}px;height:${size}px;">${escapeHtml(ch)}</div>`;
     }
 
     function renderAddons() {
@@ -908,18 +1057,34 @@
         return;
       }
       box.innerHTML = state.addons.map((a, i) => `
-        <div class="addon-item ${a.enabled ? "" : "off"}">
-          <div style="flex:1; min-width:180px;">
-            <div style="font-weight:700;">
-              <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
+        <div class="addon-card ${a.enabled ? "" : "off"}">
+          <div class="addon-top">
+            ${renderAddonLogoHtml(a, 44)}
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:800; font-size:0.95rem;">
+                <span class="mono" style="color:var(--gold);">#${i + 1}</span> ${escapeHtml(a.name)}
+              </div>
+              <div class="row" style="margin-top:4px; gap:4px;">
+                <span class="pill mono">V${escapeHtml(a.version || "1.0.0")}</span>
+                ${(a.types || []).map((t) => `<span class="pill mono">${escapeHtml(String(t).toUpperCase())}</span>`).join("")}
+                <span class="pill mono" style="color:var(--gold);">MAX ${a.maxLinksPerItem || 5} LINKS</span>
+              </div>
             </div>
-            <div class="mono" style="font-size:0.74rem; color:var(--muted); word-break:break-all;">${escapeHtml(a.manifestUrl)}</div>
           </div>
           <div class="row">
             <button onclick="moveAddon(${i}, -1)">↑</button>
             <button onclick="moveAddon(${i}, 1)">↓</button>
             <button onclick="toggleAddon(${i})">${a.enabled ? "ON" : "OFF"}</button>
-            <button class="danger" onclick="removeAddon(${i})">Remove</button>
+            <button onclick="toggleAddonConfig(${i})">Config</button>
+            <button class="danger" onclick="removeAddon(${i})">Del</button>
+          </div>
+          <div id="addon-cfg-${i}" class="addon-config-drawer">
+            <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">MAX CACHED LINKS PER ITEM</div>
+            <div class="chip-group">
+              ${[2, 3, 5, 8].map((n) => `
+                <button class="chip mono ${(a.maxLinksPerItem || 5) === n ? "selected" : ""}" onclick="setAddonMaxLinks(${i}, ${n})">${n} links</button>
+              `).join("")}
+            </div>
           </div>
         </div>
       `).join("");
@@ -951,7 +1116,7 @@
           </button>
         `).join("");
         sBox.classList.add("open");
-      }, 260);
+      }, 240);
     }
 
     async function pickSuggestion(idx) {
@@ -984,10 +1149,15 @@
         return;
       }
       closeEpisodesDrawer();
+      showStatus(`Searching TMDB for "${q}"...`, 50, false);
       const data = await api(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
-      if (data.error) return alert(data.error);
+      if (data.error) {
+        showStatus(`Error: ${data.error}`, 100, false);
+        return;
+      }
       searchItems = data.results || [];
       renderPosterList("search-results", searchItems, "search");
+      showStatus(`Found ${searchItems.length} result(s) (100%).`, 100, false);
     }
 
     function getListBySource(source) {
@@ -1016,7 +1186,7 @@
             <div class="poster-title">${escapeHtml(item.title)}</div>
             <div class="poster-actions">
               ${item.mediaType === "movie"
-                ? `<button class="primary" onclick="cacheMovie('${source}', ${idx}, true)">Cache Movie</button><button onclick="cacheMovie('${source}', ${idx}, false)">Manual Pick</button>`
+                ? `<button id="btn-${source}-${idx}" class="primary" onclick="cacheMovie('${source}', ${idx}, true)">Cache Movie</button><button onclick="cacheMovie('${source}', ${idx}, false)">Manual Pick</button>`
                 : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
               }
             </div>
@@ -1033,32 +1203,42 @@
     async function cacheMovie(source, idx, autoPick = true) {
       const item = getListBySource(source)[idx];
       if (!item) return;
-      const streamId = await resolveStreamId("movie", item.tmdbId);
-      const res = await api("/api/cache/fetch", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "movie",
-          streamId,
-          label: `${item.title} (${item.year || ""})`,
-          tmdbId: item.tmdbId,
-          autoPick
-        })
-      });
-      if (!autoPick) {
-        openManualModal({
-          type: "movie",
-          streamId,
-          label: `${item.title} (${item.year || ""})`,
-          tmdbId: item.tmdbId,
-          candidates: res.candidates || []
+      const btn = document.getElementById(`btn-${source}-${idx}`);
+      if (btn) btn.disabled = true;
+      showStatus(`Caching ${item.title}...`, 40, false);
+
+      try {
+        const streamId = await resolveStreamId("movie", item.tmdbId);
+        const res = await api("/api/cache/fetch", {
+          method: "POST",
+          body: JSON.stringify({
+            type: "movie",
+            streamId,
+            label: `${item.title} (${item.year || ""})`,
+            tmdbId: item.tmdbId,
+            autoPick
+          })
         });
-      } else {
-        await loadState();
-        if (res.saved) {
-          alert(`Cached ${res.count} link(s) for ${item.title}.`);
+        if (!autoPick) {
+          showStatus("Ready to pick links (100%).", 100, false);
+          openManualModal({
+            type: "movie",
+            streamId,
+            label: `${item.title} (${item.year || ""})`,
+            tmdbId: item.tmdbId,
+            candidates: res.candidates || []
+          });
         } else {
-          alert(`No matching playable links returned for ${item.title}. Try Manual Pick to inspect.`);
+          await loadState();
+          if (res.saved) {
+            if (btn) btn.textContent = `Cached (${res.count}) · 100%`;
+            showStatus(`Cached ${res.count} link(s) for ${item.title} — 100% done.`, 100, false);
+          } else {
+            showStatus(`No streams returned for ${item.title} — try Manual Pick.`, 100, false);
+          }
         }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -1070,13 +1250,13 @@
       const cardEl = document.getElementById(`card-${source}-${idx}`);
       cardEl?.classList.add("active-card");
 
+      showStatus(`Loading seasons for ${item.title}...`, 35, false);
       const imdbId = await resolveStreamId("series", item.tmdbId);
       activeShow = { ...item, streamBaseId: imdbId };
       selectedEpisodes.clear();
       updateSelectedCount();
 
       const drawer = document.getElementById("episodes-drawer");
-      // Move drawer directly underneath the section where the show was clicked
       if (source === "search") {
         document.getElementById("search-results").insertAdjacentElement("afterend", drawer);
       } else {
@@ -1099,6 +1279,7 @@
       `).join("");
 
       await loadSeasonEpisodes();
+      showStatus(`Loaded S${String(activeSeason).padStart(2, "0")} (100%).`, 100, false);
       drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -1192,65 +1373,74 @@
     async function cacheSelectedEpisodes(autoPick = true) {
       if (!activeShow || selectedEpisodes.size === 0) return;
       const list = [...selectedEpisodes].sort((a, b) => a - b);
+      const btn = document.getElementById("cache-eps-btn");
+      if (btn) btn.disabled = true;
 
-      if (!autoPick) {
-        const firstEp = list[0];
-        const streamId = `${activeShow.streamBaseId}:${activeSeason}:${firstEp}`;
-        const res = await api("/api/cache/fetch", {
-          method: "POST",
-          body: JSON.stringify({
+      try {
+        if (!autoPick) {
+          const firstEp = list[0];
+          const streamId = `${activeShow.streamBaseId}:${activeSeason}:${firstEp}`;
+          showStatus(`Fetching links for S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}...`, 50, false);
+          const res = await api("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify({
+              type: "series",
+              streamId,
+              label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
+              tmdbId: activeShow.tmdbId,
+              season: activeSeason,
+              episode: firstEp,
+              autoPick: false
+            })
+          });
+          showStatus("Ready to pick links (100%).", 100, false);
+          openManualModal({
             type: "series",
             streamId,
             label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
             tmdbId: activeShow.tmdbId,
             season: activeSeason,
             episode: firstEp,
-            autoPick: false
-          })
-        });
-        openManualModal({
-          type: "series",
-          streamId,
-          label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(firstEp).padStart(2, "0")}`,
-          tmdbId: activeShow.tmdbId,
-          season: activeSeason,
-          episode: firstEp,
-          candidates: res.candidates || []
-        });
-        return;
+            candidates: res.candidates || []
+          });
+          return;
+        }
+
+        queueAbort = false;
+        let episodesCached = 0;
+
+        for (let i = 0; i < list.length; i++) {
+          if (queueAbort) break;
+          const epNum = list[i];
+          const pct = Math.round(((i + 0.5) / list.length) * 100);
+          showStatus(
+            `Caching ${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${list.length}) — ${pct}%`,
+            pct,
+            true
+          );
+          const streamId = `${activeShow.streamBaseId}:${activeSeason}:${epNum}`;
+          const r = await api("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify({
+              type: "series",
+              streamId,
+              label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`,
+              tmdbId: activeShow.tmdbId,
+              season: activeSeason,
+              episode: epNum,
+              autoPick: true
+            })
+          });
+          if (r.saved) episodesCached += 1;
+          await new Promise((rWait) => setTimeout(rWait, 1000));
+        }
+
+        await loadState();
+        await loadSeasonEpisodes();
+        showStatus(`Completed 100%: cached ${episodesCached}/${list.length} episode(s). Open Cached tab to view.`, 100, false);
+      } finally {
+        if (btn) btn.disabled = false;
       }
-
-      queueAbort = false;
-      const banner = document.getElementById("queue-banner");
-      const qText = document.getElementById("queue-text");
-      banner.style.display = "flex";
-
-      let episodesCached = 0;
-      for (let i = 0; i < list.length; i++) {
-        if (queueAbort) break;
-        const epNum = list[i];
-        qText.textContent = `Caching ${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")} (${i + 1}/${list.length})`;
-        const streamId = `${activeShow.streamBaseId}:${activeSeason}:${epNum}`;
-        const r = await api("/api/cache/fetch", {
-          method: "POST",
-          body: JSON.stringify({
-            type: "series",
-            streamId,
-            label: `${activeShow.title} S${String(activeSeason).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`,
-            tmdbId: activeShow.tmdbId,
-            season: activeSeason,
-            episode: epNum,
-            autoPick: true
-          })
-        });
-        if (r.saved) episodesCached += 1;
-        await new Promise((r) => setTimeout(r, 1200));
-      }
-
-      banner.style.display = "none";
-      await loadState();
-      await loadSeasonEpisodes();
-      alert(`Done. Cached ${episodesCached} of ${list.length} selected episode(s).`);
     }
 
     function openManualModal(ctx) {
@@ -1277,7 +1467,10 @@
       if (!manualContext) return;
       const checkedIndices = [...document.querySelectorAll(".manual-chk:checked")].map((el) => Number(el.value));
       const selectedLinks = checkedIndices.map((i) => manualContext.candidates[i]).filter(Boolean);
-      if (!selectedLinks.length) return alert("Pick at least one link.");
+      if (!selectedLinks.length) {
+        showStatus("Pick at least one link first.", 100, false);
+        return;
+      }
       await api("/api/cache/save", {
         method: "POST",
         body: JSON.stringify({
@@ -1292,16 +1485,19 @@
       });
       closeManualModal();
       await loadState();
+      showStatus(`Saved ${selectedLinks.length} link(s) — 100% done.`, 100, false);
     }
 
     async function extendCache(key, addMinutes) {
       await api("/api/cache/extend", { method: "POST", body: JSON.stringify({ key, addMinutes }) });
       await loadState();
+      showStatus(`Added +${addMinutes}m to existing timer (100%).`, 100, false);
     }
 
     async function deleteCache(key) {
       await api(`/api/cache/item?key=${encodeURIComponent(key)}`, { method: "DELETE" });
       await loadState();
+      showStatus("Removed cached item (100%).", 100, false);
     }
 
     function formatRemaining(expiresAt) {
@@ -1334,7 +1530,7 @@
             </div>
           </div>
           <div style="margin-top:6px; font-size:0.78rem; color:var(--muted);">
-            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.provider)} · ${l.resolution}</span>`).join("")}
+            ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.provider)} · ${l.resolution}${l.sizeMb ? ` · ${l.sizeMb}MB` : ""}</span>`).join("")}
           </div>
           <div class="row" style="margin-top:10px;">
             <button onclick="extendCache('${escapeAttr(item.key)}', 20)">+20m</button>
