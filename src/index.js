@@ -8,13 +8,12 @@ const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 
 const DEFAULT_SETTINGS = {
   defaultTtlMinutes: 60,
-  tvMaxSizeMb: 800,
-  capSeriesAt720p: true,
+  tvMaxSizeMb: 0,
+  capSeriesAt720p: false,
   fallbackLowRes: true,
   autoPickDefault: true,
   checkLiveness: false,
-  blockedQualityTags: ["CAM", "HDCAM", "TS", "TELESYNC", "TC", "SCR", "R5", "WORKPRINT"],
-  discoveredProviders: [],
+  blockedQualityTags: ["CAM", "HDCAM", "TELESYNC", "SCR", "R5", "WORKPRINT"],
   blockedProviders: [],
   trustedProviders: []
 };
@@ -61,15 +60,12 @@ function escapeRegex(str) {
 function extractProviderName(stream, addonName) {
   const full = `${stream?.name || ""}\n${stream?.title || ""}\n${stream?.description || ""}`;
 
-  // Pattern 1: "Host: MovieBoxProviderIN"
   const hostMatch = full.match(/Host:\s*([^\n·|]+)/i);
   if (hostMatch) return hostMatch[1].trim();
 
-  // Pattern 2: "alpha: VidSrc.su" or "hakunaymatata: Braflix"
   const colonSource = full.match(/(?:alpha|beta|source|provider|server|hakunaymatata)\s*:\s*([^\n·|]+)/i);
   if (colonSource) return colonSource[1].trim();
 
-  // Pattern 3: "CNCVerse | 1080p | MovieBoxProviderIN"
   const pipeParts = (stream?.name || "").split("|").map((p) => p.trim()).filter(Boolean);
   if (pipeParts.length >= 2) {
     const candidate = pipeParts[pipeParts.length - 1];
@@ -78,7 +74,6 @@ function extractProviderName(stream, addonName) {
     }
   }
 
-  // Pattern 4: Second or third line of title (e.g. "Directo", "Vexo")
   const lines = full.split("\n").map((l) => l.replace(/^[^\w]+/, "").trim()).filter(Boolean);
   for (const line of lines) {
     if (/^(1080p|720p|480p|2160p|4k|specs|audio|subs|size|support|december|click)/i.test(line)) continue;
@@ -123,7 +118,6 @@ function isDirectPlayableStream(stream) {
   if (!stream || typeof stream !== "object") return false;
   if (typeof stream.url !== "string" || !/^https?:\/\//i.test(stream.url)) return false;
   if (stream.externalUrl) return false;
-  // Ignore donation / info banners that have no real media stream URL
   const combined = `${stream.name || ""} ${stream.title || ""}`.toLowerCase();
   if (combined.includes("support the project") && !stream.url.match(/\.(mp4|m3u8|mkv|webm)|stream|play|video|cdn|proxy|token/i)) {
     return false;
@@ -149,9 +143,27 @@ async function checkUrlAlive(url, timeoutMs = 2500) {
   }
 }
 
-function rankResolution(res) {
-  const order = { "2160p": 6, "1080p": 5, "720p": 4, "540p": 3, "480p": 2, "360p": 1, "unknown": 2 };
-  return order[res] ?? 2;
+function scoreStreamForBalance(item, type) {
+  // Prefer 720p and 1080p streams first, and prefer smaller/reasonable sizes over 15-20 GB remuxes
+  let resScore = 50;
+  if (item.resolution === "720p") resScore = 100;
+  else if (item.resolution === "1080p") resScore = 90;
+  else if (item.resolution === "480p" || item.resolution === "540p") resScore = 75;
+  else if (item.resolution === "360p") resScore = 65;
+  else if (item.resolution === "unknown") resScore = 60;
+  else if (item.resolution === "2160p") resScore = type === "movie" ? 55 : 20;
+
+  let sizePenalty = 0;
+  if (typeof item.sizeMb === "number" && item.sizeMb > 0) {
+    if (type === "series") {
+      sizePenalty = Math.min(60, Math.floor(item.sizeMb / 35));
+    } else {
+      // Gently rank 1-4 GB / 1080p ahead of massive 15+ GB files while keeping big files available
+      sizePenalty = item.sizeMb > 6000 ? Math.min(45, Math.floor((item.sizeMb - 4000) / 500)) : 0;
+    }
+  }
+
+  return resScore - sizePenalty;
 }
 
 function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick) {
@@ -179,7 +191,6 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
 
     const meta = parseStreamMeta(stream, addonConfig.name);
 
-    // Whole-word match only so "TS" never matches "supporters"
     const hasBlockedTag = blockedTags.some((tag) => {
       const rx = new RegExp(`\\b${escapeRegex(tag)}\\b`, "i");
       return rx.test(meta.hay);
@@ -188,7 +199,7 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
 
     if (blockedProviders.has(meta.provider.toLowerCase())) continue;
 
-    if (type === "series" && settings.tvMaxSizeMb && meta.sizeMb && meta.sizeMb > Number(settings.tvMaxSizeMb)) {
+    if (type === "series" && Number(settings.tvMaxSizeMb) > 0 && meta.sizeMb && meta.sizeMb > Number(settings.tvMaxSizeMb)) {
       continue;
     }
 
@@ -198,6 +209,7 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
       id: crypto.randomUUID(),
       addonId: addonConfig.id,
       addonName: addonConfig.name,
+      addonLogo: addonConfig.logo || "",
       priority: addonConfig.priority ?? 99,
       provider: meta.provider,
       resolution: meta.resolution,
@@ -212,39 +224,27 @@ function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick)
     });
   }
 
-  let pool = candidates;
+  let pool = [...candidates];
 
   if (type === "series" && settings.capSeriesAt720p) {
-    const upTo720 = pool.filter((c) => rankResolution(c.resolution) <= rankResolution("720p"));
+    const upTo720 = pool.filter((c) => c.resolution === "720p" || c.resolution === "540p" || c.resolution === "480p" || c.resolution === "360p");
     if (upTo720.length > 0) {
       const exact720 = upTo720.filter((c) => c.resolution === "720p");
-      if (exact720.length > 0) {
-        pool = exact720;
-      } else if (settings.fallbackLowRes) {
-        pool = upTo720;
-      } else {
-        pool = [];
-      }
-    } else if (settings.fallbackLowRes && pool.length > 0) {
-      // If only 1080p+ exists and fallback is on, keep smallest available
-      pool = [...pool].sort((a, b) => (a.sizeMb || 9999) - (b.sizeMb || 9999)).slice(0, 2);
-    } else {
-      pool = upTo720;
+      pool = exact720.length > 0 ? exact720 : (settings.fallbackLowRes ? upTo720 : []);
+    } else if (!settings.fallbackLowRes) {
+      pool = [];
     }
   }
 
   pool.sort((a, b) => {
     if (a.trusted !== b.trusted) return a.trusted ? -1 : 1;
-    const resDiff = rankResolution(b.resolution) - rankResolution(a.resolution);
-    if (resDiff !== 0) return resDiff;
-    if (type === "series" && a.sizeMb && b.sizeMb) return a.sizeMb - b.sizeMb;
-    return 0;
+    return scoreStreamForBalance(b, type) - scoreStreamForBalance(a, type);
   });
 
-  const cap = Number(addonConfig.maxLinksPerItem) > 0 ? Number(addonConfig.maxLinksPerItem) : 4;
+  const cap = Number(addonConfig.maxLinksPerItem) > 0 ? Number(addonConfig.maxLinksPerItem) : 5;
   const picked = autoPick ? pool.slice(0, cap) : [];
 
-  return { candidates: pool.slice(0, 25), picked };
+  return { candidates: pool.slice(0, 30), picked };
 }
 
 function cacheKeyFor(type, id) {
@@ -298,6 +298,8 @@ export default {
     if (streamMatch) {
       const [, type, rawId] = streamMatch;
       const decodedId = decodeURIComponent(rawId);
+      const state = await getAppState(kv);
+      const enabledAddonIds = new Set(state.addons.filter((a) => a.enabled).map((a) => a.id));
       const entry = await kv.get(cacheKeyFor(type, decodedId), { type: "json" });
       const now = Date.now();
 
@@ -305,7 +307,9 @@ export default {
         return jsonResponse({ streams: [] });
       }
 
-      const activeLinks = entry.links.filter((l) => (l.expiresAt || entry.expiresAt) > now);
+      const activeLinks = entry.links.filter(
+        (l) => (l.expiresAt || entry.expiresAt) > now && (!l.addonId || enabledAddonIds.has(l.addonId))
+      );
       activeLinks.sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
 
       const streams = activeLinks.map((l) => {
@@ -337,15 +341,19 @@ export default {
     if (path === "/api/addons/inspect" && request.method === "POST") {
       const body = await request.json();
       const manifestUrl = normalizeManifestUrl(body.manifestUrl);
-      const res = await fetch(manifestUrl, { signal: AbortSignal.timeout(6000) });
+      const res = await fetch(manifestUrl, { signal: AbortSignal.timeout(6500) });
       if (!res.ok) return jsonResponse({ error: `Manifest HTTP ${res.status}` }, 400);
       const manifest = await res.json();
       return jsonResponse({
         id: manifest.id || crypto.randomUUID(),
         name: manifest.name || "Unnamed Addon",
-        version: manifest.version || "",
+        logo: manifest.logo || "",
+        version: manifest.version || "1.0.0",
         description: manifest.description || "",
         types: manifest.types || ["movie", "series"],
+        resources: Array.isArray(manifest.resources)
+          ? manifest.resources.map((r) => (typeof r === "string" ? r : r.name)).filter(Boolean)
+          : ["stream"],
         manifestUrl,
         baseUrl: baseUrlFromManifest(manifestUrl)
       });
@@ -354,35 +362,40 @@ export default {
     if (path === "/api/addons/discover-providers" && request.method === "POST") {
       const state = await getAppState(kv);
       const enabledAddons = state.addons.filter((a) => a.enabled);
-      const found = new Set(state.settings.discoveredProviders || []);
-
-      // Probe with Fight Club (tt0137523) and HIMYM S01E07 (tt0460649:1:7)
       const probes = [
         { type: "movie", id: "tt0137523" },
         { type: "series", id: "tt0460649:1:7" }
       ];
 
-      for (const addon of enabledAddons) {
+      const updatedAddons = state.addons.map((addon) => ({
+        ...addon,
+        providers: Array.isArray(addon.providers) ? [...addon.providers] : []
+      }));
+
+      for (const addon of updatedAddons) {
+        if (!addon.enabled) continue;
+        const foundSet = new Set(addon.providers);
         const base = baseUrlFromManifest(addon.manifestUrl);
         for (const p of probes) {
           try {
             const res = await fetch(`${base}/stream/${p.type}/${encodeURIComponent(p.id)}.json`, {
-              signal: AbortSignal.timeout(5000)
+              signal: AbortSignal.timeout(5500)
             });
             if (!res.ok) continue;
             const data = await res.json();
             for (const s of data.streams || []) {
               if (!isDirectPlayableStream(s)) continue;
               const prov = extractProviderName(s, addon.name);
-              if (prov) found.add(prov);
+              if (prov) foundSet.add(prov);
             }
           } catch {}
         }
+        addon.providers = [...foundSet];
       }
 
-      state.settings.discoveredProviders = [...found];
+      state.addons = updatedAddons;
       await saveAppState(kv, state);
-      return jsonResponse({ providers: state.settings.discoveredProviders });
+      return jsonResponse({ addons: state.addons });
     }
 
     if (path === "/api/settings" && request.method === "PUT") {
@@ -488,32 +501,44 @@ export default {
 
       const state = await getAppState(kv);
       const enabledAddons = [...state.addons]
-        .filter((a) => a.enabled)
+        .filter((a) => a.enabled === true)
         .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
 
       const collected = [];
-      const foundProviders = new Set(state.settings.discoveredProviders || []);
+      const addonProvidersMap = new Map(
+        state.addons.map((a) => [a.id, new Set(Array.isArray(a.providers) ? a.providers : [])])
+      );
 
       for (const addon of enabledAddons) {
         const base = baseUrlFromManifest(addon.manifestUrl);
         const endpoint = `${base}/stream/${type}/${encodeURIComponent(streamId)}.json`;
-        const timeout = Number(addon.timeoutMs) > 0 ? Number(addon.timeoutMs) : 6500;
+        const timeout = Number(addon.timeoutMs) > 0 ? Number(addon.timeoutMs) : 7000;
         try {
           const res = await fetch(endpoint, { signal: AbortSignal.timeout(timeout) });
           if (!res.ok) continue;
           const payload = await res.json();
+          const pSet = addonProvidersMap.get(addon.id) || new Set();
           for (const s of payload.streams || []) {
             collected.push({ addon, stream: s });
             if (isDirectPlayableStream(s)) {
               const pName = extractProviderName(s, addon.name);
-              if (pName) foundProviders.add(pName);
+              if (pName) pSet.add(pName);
             }
           }
+          addonProvidersMap.set(addon.id, pSet);
         } catch {}
       }
 
-      if (foundProviders.size !== (state.settings.discoveredProviders || []).length) {
-        state.settings.discoveredProviders = [...foundProviders];
+      let providersChanged = false;
+      state.addons = state.addons.map((a) => {
+        const nextList = [...(addonProvidersMap.get(a.id) || [])];
+        if (JSON.stringify(nextList) !== JSON.stringify(a.providers || [])) {
+          providersChanged = true;
+          return { ...a, providers: nextList };
+        }
+        return a;
+      });
+      if (providersChanged) {
         await saveAppState(kv, state);
       }
 
