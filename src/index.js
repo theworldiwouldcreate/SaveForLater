@@ -18,7 +18,7 @@ const DEFAULT_COOKIES = [
   {
     id: "world",
     name: "world",
-    color: "#f5c451",
+    color: "#d4a84f",
     formatter: "pawplay",
     uiCookie: "",
     enabled: true,
@@ -107,7 +107,7 @@ async function performCacheFetch(kv, state, payload) {
     return { error: "Selected cookie has no UI token set." };
   }
 
-  const mins = Math.max(20, Math.min(Number(ttlMinutes) || 60, 10080)); // 20m to 7d (10080m)
+  const mins = Math.max(20, Math.min(Number(ttlMinutes) || 60, 10080));
   const mediaType = type === "series" ? "tv" : "movie";
 
   let cleanTmdbId = tmdbId;
@@ -223,16 +223,21 @@ export default {
 
     const kv = env.SFL_CACHE;
 
-    // --- Single Dynamic Stremio & Nuvio Add-on Endpoint ---
-    if (path === "/manifest.json") {
+    // --- Single Dynamic Manifest (active cookie) & Optional Pinned Cookie Manifest ---
+    const pinnedManifestMatch = path.match(/^\/c\/([^/]+)\/manifest\.json$/);
+    if (path === "/manifest.json" || pinnedManifestMatch) {
       const state = await getAppState(kv);
-      const activeCookie =
-        state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0];
+      const pinnedId = pinnedManifestMatch ? decodeURIComponent(pinnedManifestMatch[1]) : null;
+      const cookie =
+        (pinnedId && state.cookies.find((c) => c.id === pinnedId || c.name.toLowerCase() === pinnedId.toLowerCase())) ||
+        state.cookies.find((c) => c.id === state.activeCookieId) ||
+        state.cookies[0];
+
       return jsonResponse({
-        id: "org.saveforlater.cookiebox.addon",
+        id: pinnedId ? `org.saveforlater.cookie.${cookie?.id || pinnedId}` : "org.saveforlater.cookiebox.addon",
         version: "1.0.0",
-        name: `SaveForLater? (${activeCookie?.name || "world"})`,
-        description: "Serves cached ShowBox/FebBox links for the currently active cookie vault.",
+        name: "SaveForLater?",
+        description: `Active vault: ${cookie?.name || "world"} (${cookie?.formatter || "pawplay"})`,
         resources: ["stream"],
         types: ["movie", "series"],
         idPrefixes: ["tt", "tmdb"],
@@ -240,15 +245,26 @@ export default {
       });
     }
 
+    const pinnedStreamMatch = path.match(/^\/c\/([^/]+)\/stream\/(movie|series)\/(.+)\.json$/);
     const streamMatch = path.match(/^\/stream\/(movie|series)\/(.+)\.json$/);
-    if (streamMatch) {
-      const [, type, rawId] = streamMatch;
-      const decodedId = decodeURIComponent(rawId);
+
+    if (pinnedStreamMatch || streamMatch) {
       const state = await getAppState(kv);
-      const activeCookieId = state.activeCookieId;
+      const targetCookieId = pinnedStreamMatch
+        ? decodeURIComponent(pinnedStreamMatch[1])
+        : state.activeCookieId;
+      const type = pinnedStreamMatch ? pinnedStreamMatch[2] : streamMatch[1];
+      const rawId = pinnedStreamMatch ? pinnedStreamMatch[3] : streamMatch[2];
+      const decodedId = decodeURIComponent(rawId);
       const now = Date.now();
 
-      const entry = await kv.get(cacheKeyFor(activeCookieId, type, decodedId), {
+      const cookieObj =
+        state.cookies.find((c) => c.id === targetCookieId || c.name.toLowerCase() === targetCookieId.toLowerCase()) ||
+        state.cookies.find((c) => c.id === state.activeCookieId) ||
+        state.cookies[0];
+      const resolvedCookieId = cookieObj?.id || targetCookieId;
+
+      const entry = await kv.get(cacheKeyFor(resolvedCookieId, type, decodedId), {
         type: "json",
       });
 
@@ -262,13 +278,12 @@ export default {
             );
             streams.push({
               ...l.stream,
-              title: `${l.stream.title}\n⏳ ${minsLeft}m left`,
+              title: `${l.stream.title}\n⏳ ${minsLeft}m left · Vault: ${cookieObj?.name || resolvedCookieId}`,
             });
           }
         }
       }
 
-      // Append "Cache Next Episode" or "Next Episode Already Cached" card for series
       if (type === "series" && decodedId.includes(":")) {
         const parts = decodedId.split(":");
         const baseId = parts[0];
@@ -277,7 +292,7 @@ export default {
         if (sNum && eNum) {
           const nextEp = eNum + 1;
           const nextId = `${baseId}:${sNum}:${nextEp}`;
-          const nextEntry = await kv.get(cacheKeyFor(activeCookieId, "series", nextId), {
+          const nextEntry = await kv.get(cacheKeyFor(resolvedCookieId, "series", nextId), {
             type: "json",
           });
           const nextTag = `S${String(sNum).padStart(2, "0")}E${String(nextEp).padStart(2, "0")}`;
@@ -285,31 +300,39 @@ export default {
           if (nextEntry && nextEntry.expiresAt > now && Array.isArray(nextEntry.links) && nextEntry.links.length > 0) {
             streams.push({
               name: `✅ ${nextTag} Cached`,
-              title: `Next episode (${nextTag}) is already cached — no need to cache again.`,
-              url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-              behaviorHints: { notWebReady: true },
+              title: `Next episode (${nextTag}) is already cached in ${cookieObj?.name || resolvedCookieId} — no need to cache again.`,
+              url: `${url.origin}/api/trigger-next?status=cached`,
             });
           } else {
             const triggerUrl = `${url.origin}/api/trigger-next?cookieId=${encodeURIComponent(
-              activeCookieId
+              resolvedCookieId
             )}&streamId=${encodeURIComponent(nextId)}&season=${sNum}&episode=${nextEp}&tmdbId=${encodeURIComponent(
               entry?.tmdbId || ""
             )}&ttl=${entry?.ttlMinutes || 60}`;
 
             streams.push({
               name: `⚡ Cache ${nextTag}`,
-              title: `Tap to cache next episode (${nextTag}) into ${activeCookieId} vault.`,
+              title: `Tap to cache next episode (${nextTag}) into ${cookieObj?.name || resolvedCookieId} vault.`,
               url: triggerUrl,
             });
           }
         }
       }
 
-      return jsonResponse({ streams });
+      return jsonResponse({ streams }, 200, {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      });
     }
 
-    // Trigger next episode cache from inside player card
     if (path === "/api/trigger-next") {
+      const statusMode = url.searchParams.get("status");
+      if (statusMode === "cached") {
+        return new Response("Next episode is already cached.", {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS_HEADERS },
+        });
+      }
+
       const state = await getAppState(kv);
       const cookieId = url.searchParams.get("cookieId") || state.activeCookieId;
       const streamId = url.searchParams.get("streamId");
