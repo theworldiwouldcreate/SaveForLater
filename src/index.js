@@ -1,3 +1,4 @@
+import CryptoJS from "crypto-js";
 import {
   getTrendingTmdb,
   getTmdbTvSeasons,
@@ -50,6 +51,188 @@ function isVaultAuthorized(request, env) {
   return provided.length > 0 && provided === expected;
 }
 
+function resolveTokenForQuota(rawInput = "") {
+  const rawToken = String(rawInput || "").trim().replace(/^ui=/i, "");
+  if (!rawToken) return "";
+
+  if (rawToken.startsWith("eyJ")) {
+    try {
+      const normalized = rawToken.replace(/-/g, "+").replace(/_/g, "/");
+      const parsedWords = CryptoJS.enc.Base64.parse(normalized);
+      const decodedStr = parsedWords.toString(CryptoJS.enc.Utf8);
+      const parsed = JSON.parse(decodedStr);
+      if (parsed && parsed.encrypt_data) {
+        const key = CryptoJS.enc.Utf8.parse("123d6cedf626dy54233aa1w6");
+        const iv = CryptoJS.enc.Utf8.parse("wEiphTn!");
+        const decrypted = CryptoJS.TripleDES.decrypt(parsed.encrypt_data, key, {
+          iv,
+          mode: CryptoJS.mode.CBC,
+          padding: CryptoJS.pad.Pkcs7,
+        });
+        const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+        const decryptedJson = JSON.parse(decryptedText);
+        if (decryptedJson && decryptedJson.uid) {
+          return String(decryptedJson.uid);
+        }
+      }
+    } catch {
+      // Fall back to raw token
+    }
+  }
+
+  return rawToken;
+}
+
+async function inspectCookieQuota(rawCookie) {
+  const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
+  const decryptedUid = resolveTokenForQuota(rawClean);
+  const candidates = [...new Set([rawClean, decryptedUid].filter(Boolean))];
+
+  if (candidates.length === 0) {
+    return {
+      configured: false,
+      healthy: false,
+      status: "EMPTY",
+      limitGB: 10,
+      usedGB: 0,
+      remainingGB: 0,
+      remainingMB: 0,
+      latencyMs: 0,
+    };
+  }
+
+  const started = Date.now();
+  const baseHeaders = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    Accept: "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+  };
+
+  const toGB = (val) => {
+    if (val === null || val === undefined) return null;
+    if (typeof val === "string") {
+      const m = val.match(/([\d.]+)\s*(TB|GB|MB|KB|B)?/i);
+      if (!m) return null;
+      const num = parseFloat(m[1]);
+      const unit = (m[2] || "").toUpperCase();
+      if (!Number.isFinite(num) || num < 0) return null;
+      if (unit === "TB") return num * 1024;
+      if (unit === "GB") return num;
+      if (unit === "MB") return num / 1024;
+      if (unit === "KB") return num / (1024 * 1024);
+      if (unit === "B") return num / (1024 * 1024 * 1024);
+      return num > 100 ? num / 1024 : num;
+    }
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return null;
+    if (n > 1024 * 1024 * 10) return n / (1024 * 1024 * 1024);
+    if (n > 100) return n / 1024;
+    return n;
+  };
+
+  const findQuotaInObject = (obj) => {
+    if (!obj || typeof obj !== "object") return null;
+    for (const [k, v] of Object.entries(obj)) {
+      const key = k.toLowerCase();
+      if (
+        key.includes("left") ||
+        key.includes("remain") ||
+        key.includes("free") ||
+        key.includes("flow") ||
+        key.includes("traffic") ||
+        key.includes("quota") ||
+        key.includes("used")
+      ) {
+        const parsed = toGB(v);
+        if (parsed !== null && parsed >= 0) {
+          return { key, parsed };
+        }
+      }
+      if (v && typeof v === "object") {
+        const nested = findQuotaInObject(v);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  };
+
+  try {
+    const endpoints = [
+      "https://www.febbox.com/console/user_cards",
+      "https://www.febbox.com/console/user_info",
+      "https://www.febbox.com/file/file_share_list?share_key=0gs7OIdo",
+    ];
+
+    for (const token of candidates) {
+      const headers = {
+        Cookie: `ui=${token}`,
+        ...baseHeaders,
+        Referer: "https://www.febbox.com/",
+        Origin: "https://www.febbox.com",
+      };
+
+      for (const ep of endpoints) {
+        const res = await fetch(ep, { headers });
+        if (!res.ok) continue;
+        const text = await res.text().catch(() => "");
+        if (!text || text.includes("<!DOCTYPE html>")) continue;
+
+        const json = JSON.parse(text);
+        const data = json?.data ?? json?.user ?? json;
+        const match = findQuotaInObject(data);
+
+        if (match) {
+          const limitGB = 10;
+          const remainingGB = Number(
+            Math.max(
+              0,
+              Math.min(
+                limitGB,
+                match.key.includes("used") ? limitGB - match.parsed : match.parsed
+              )
+            ).toFixed(2)
+          );
+          const usedGB = Number(Math.max(0, limitGB - remainingGB).toFixed(2));
+
+          return {
+            configured: true,
+            healthy: remainingGB > 0.05,
+            status: "ACTIVE",
+            limitGB,
+            usedGB,
+            remainingGB,
+            remainingMB: Math.round(remainingGB * 1024),
+            latencyMs: Date.now() - started,
+          };
+        }
+      }
+    }
+
+    return {
+      configured: true,
+      healthy: true,
+      status: "QUOTA_UNAVAILABLE",
+      limitGB: 10,
+      usedGB: 0,
+      remainingGB: 0,
+      remainingMB: 0,
+      latencyMs: Date.now() - started,
+    };
+  } catch {
+    return {
+      configured: true,
+      healthy: false,
+      status: "UNREACHABLE",
+      limitGB: 10,
+      usedGB: 0,
+      remainingGB: 0,
+      remainingMB: 0,
+      latencyMs: Date.now() - started,
+    };
+  }
+}
+
 async function getAppState(kv) {
   const saved = await kv.get("app:state", { type: "json" });
   const cookies =
@@ -58,9 +241,11 @@ async function getAppState(kv) {
       : DEFAULT_COOKIES;
   const activeCookieId =
     cookies.find((c) => c.id === saved?.activeCookieId)?.id || cookies[0].id;
+  const favorites = Array.isArray(saved?.favorites) ? saved.favorites : [];
   return {
     cookies,
     activeCookieId,
+    favorites,
     settings: { ...DEFAULT_SETTINGS, ...(saved?.settings || {}) },
   };
 }
@@ -334,7 +519,6 @@ export default {
         type: "json",
       });
 
-      // Fallback between tt... and tmdb:... for movies so ID format mismatches still hit cache
       if (!entry && type === "movie") {
         try {
           if (decodedId.startsWith("tt")) {
@@ -503,12 +687,63 @@ export default {
       return jsonResponse({ ok: true, activeCookieId: state.activeCookieId, cached });
     }
 
+    // --- FebBox Quota Check for Selected Cookie or All Vault Cookies ---
+    if (path === "/api/cookies/quota" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const state = await getAppState(kv);
+      const targetId = body.cookieId || null;
+
+      const targets = targetId
+        ? state.cookies.filter((c) => c.id === targetId)
+        : state.cookies;
+
+      const quotas = {};
+      for (const c of targets) {
+        quotas[c.id] = await inspectCookieQuota(c.uiCookie);
+      }
+
+      return jsonResponse({ ok: true, quotas, checkedAt: Date.now() });
+    }
+
     if (path === "/api/settings" && request.method === "PUT") {
       const body = await request.json();
       const state = await getAppState(kv);
       state.settings = { ...state.settings, ...(body.settings || {}) };
       await saveAppState(kv, state);
       return jsonResponse({ ok: true, settings: state.settings });
+    }
+
+    if (path === "/api/favorites/toggle" && request.method === "POST") {
+      const body = await request.json();
+      const item = body?.item;
+      if (!item || !item.tmdbId) {
+        return jsonResponse({ error: "Invalid favorite item" }, 400);
+      }
+      const state = await getAppState(kv);
+      const mediaType = item.mediaType === "series" ? "series" : "movie";
+      const tmdbId = String(item.tmdbId);
+      const existingIdx = state.favorites.findIndex(
+        (f) => String(f.tmdbId) === tmdbId && f.mediaType === mediaType
+      );
+
+      let added = false;
+      if (existingIdx >= 0) {
+        state.favorites.splice(existingIdx, 1);
+      } else {
+        state.favorites.unshift({
+          tmdbId,
+          mediaType,
+          title: String(item.title || "Untitled"),
+          year: String(item.year || ""),
+          poster: String(item.poster || ""),
+          rating: String(item.rating || ""),
+          addedAt: Date.now(),
+        });
+        added = true;
+      }
+
+      await saveAppState(kv, state);
+      return jsonResponse({ ok: true, added, favorites: state.favorites });
     }
 
     if (path === "/api/tmdb/trending" && request.method === "GET") {
