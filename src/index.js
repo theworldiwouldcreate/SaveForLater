@@ -1,21 +1,33 @@
+import {
+  getTrendingTmdb,
+  getTmdbTvSeasons,
+  getTmdbSeasonEpisodes,
+  searchTmdbMulti,
+  getShowboxStreams,
+  selectStreamsForCache,
+} from "./showbox.js";
+import { formatStream } from "./formatter.js";
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type",
 };
 
-const TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
+const DEFAULT_COOKIES = [
+  {
+    id: "world",
+    name: "world",
+    color: "#f5c451",
+    formatter: "pawplay",
+    uiCookie: "",
+    enabled: true,
+  },
+];
 
 const DEFAULT_SETTINGS = {
-  defaultTtlMinutes: 60,
-  tvMaxSizeMb: 0,
-  capSeriesAt720p: false,
-  fallbackLowRes: true,
-  autoPickDefault: true,
-  checkLiveness: false,
-  blockedQualityTags: ["CAM", "HDCAM", "TELESYNC", "SCR", "R5", "WORKPRINT"],
-  blockedProviders: [],
-  trustedProviders: []
+  prefer1080pSeries: false,
+  allowCompactOrgShort: true,
 };
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -24,28 +36,23 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       ...CORS_HEADERS,
-      ...extraHeaders
-    }
+      ...extraHeaders,
+    },
   });
-}
-
-function normalizeManifestUrl(rawUrl) {
-  let u = (rawUrl || "").trim().replace(/^stremio:\/\//i, "https://");
-  if (!u.startsWith("http://") && !u.startsWith("https://")) {
-    u = "https://" + u;
-  }
-  return u.replace(/\/+$/, "");
-}
-
-function baseUrlFromManifest(manifestUrl) {
-  return manifestUrl.replace(/\/manifest\.json$/i, "");
 }
 
 async function getAppState(kv) {
   const saved = await kv.get("app:state", { type: "json" });
+  const cookies =
+    Array.isArray(saved?.cookies) && saved.cookies.length > 0
+      ? saved.cookies
+      : DEFAULT_COOKIES;
+  const activeCookieId =
+    cookies.find((c) => c.id === saved?.activeCookieId)?.id || cookies[0].id;
   return {
-    addons: Array.isArray(saved?.addons) ? saved.addons : [],
-    settings: { ...DEFAULT_SETTINGS, ...(saved?.settings || {}) }
+    cookies,
+    activeCookieId,
+    settings: { ...DEFAULT_SETTINGS, ...(saved?.settings || {}) },
   };
 }
 
@@ -53,206 +60,13 @@ async function saveAppState(kv, state) {
   await kv.put("app:state", JSON.stringify(state));
 }
 
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function cacheKeyFor(cookieId, type, id) {
+  return `cache:${encodeURIComponent(cookieId)}:${type}:${encodeURIComponent(id)}`;
 }
 
-function extractProviderName(stream, addonName) {
-  const full = `${stream?.name || ""}\n${stream?.title || ""}\n${stream?.description || ""}`;
-
-  const hostMatch = full.match(/Host:\s*([^\n·|]+)/i);
-  if (hostMatch) return hostMatch[1].trim();
-
-  const colonSource = full.match(/(?:alpha|beta|source|provider|server|hakunaymatata)\s*:\s*([^\n·|]+)/i);
-  if (colonSource) return colonSource[1].trim();
-
-  const pipeParts = (stream?.name || "").split("|").map((p) => p.trim()).filter(Boolean);
-  if (pipeParts.length >= 2) {
-    const candidate = pipeParts[pipeParts.length - 1];
-    if (!/^(1080p|720p|480p|2160p|4k|directo)$/i.test(candidate)) {
-      return candidate;
-    }
-  }
-
-  const lines = full.split("\n").map((l) => l.replace(/^[^\w]+/, "").trim()).filter(Boolean);
-  for (const line of lines) {
-    if (/^(1080p|720p|480p|2160p|4k|specs|audio|subs|size|support|december|click)/i.test(line)) continue;
-    if (addonName && line.toLowerCase() === addonName.toLowerCase()) continue;
-    if (line.length >= 2 && line.length <= 36) return line;
-  }
-
-  return addonName || "Direct";
-}
-
-function parseStreamMeta(stream, addonName) {
-  const hay = [
-    stream?.name || "",
-    stream?.title || "",
-    stream?.description || "",
-    stream?.behaviorHints?.filename || ""
-  ].join(" ");
-
-  let resolution = "unknown";
-  if (/\b(2160p|4k|uhd)\b/i.test(hay)) resolution = "2160p";
-  else if (/\b1080p\b/i.test(hay)) resolution = "1080p";
-  else if (/\b720p\b/i.test(hay)) resolution = "720p";
-  else if (/\b540p\b/i.test(hay)) resolution = "540p";
-  else if (/\b480p\b/i.test(hay)) resolution = "480p";
-  else if (/\b(360p|sd)\b/i.test(hay)) resolution = "360p";
-
-  let sizeMb = null;
-  if (typeof stream?.behaviorHints?.videoSize === "number" && stream.behaviorHints.videoSize > 0) {
-    sizeMb = Math.round(stream.behaviorHints.videoSize / (1024 * 1024));
-  } else {
-    const gbMatch = hay.match(/~?\s*(\d+(?:\.\d+)?)\s*GB\b/i);
-    const mbMatch = hay.match(/~?\s*(\d+(?:\.\d+)?)\s*MB\b/i);
-    if (gbMatch) sizeMb = Math.round(parseFloat(gbMatch[1]) * 1024);
-    else if (mbMatch) sizeMb = Math.round(parseFloat(mbMatch[1]));
-  }
-
-  const provider = extractProviderName(stream, addonName);
-  return { resolution, sizeMb, provider, hay };
-}
-
-function isDirectPlayableStream(stream) {
-  if (!stream || typeof stream !== "object") return false;
-  if (typeof stream.url !== "string" || !/^https?:\/\//i.test(stream.url)) return false;
-  if (stream.externalUrl) return false;
-  const combined = `${stream.name || ""} ${stream.title || ""}`.toLowerCase();
-  if (combined.includes("support the project") && !stream.url.match(/\.(mp4|m3u8|mkv|webm)|stream|play|video|cdn|proxy|token/i)) {
-    return false;
-  }
-  return true;
-}
-
-async function checkUrlAlive(url, timeoutMs = 2500) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: "GET",
-      headers: { Range: "bytes=0-511" },
-      signal: controller.signal,
-      redirect: "follow"
-    });
-    return res.ok || res.status === 206;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function scoreStreamForBalance(item, type) {
-  // Prefer 720p and 1080p streams first, and prefer smaller/reasonable sizes over 15-20 GB remuxes
-  let resScore = 50;
-  if (item.resolution === "720p") resScore = 100;
-  else if (item.resolution === "1080p") resScore = 90;
-  else if (item.resolution === "480p" || item.resolution === "540p") resScore = 75;
-  else if (item.resolution === "360p") resScore = 65;
-  else if (item.resolution === "unknown") resScore = 60;
-  else if (item.resolution === "2160p") resScore = type === "movie" ? 55 : 20;
-
-  let sizePenalty = 0;
-  if (typeof item.sizeMb === "number" && item.sizeMb > 0) {
-    if (type === "series") {
-      sizePenalty = Math.min(60, Math.floor(item.sizeMb / 35));
-    } else {
-      // Gently rank 1-4 GB / 1080p ahead of massive 15+ GB files while keeping big files available
-      sizePenalty = item.sizeMb > 6000 ? Math.min(45, Math.floor((item.sizeMb - 4000) / 500)) : 0;
-    }
-  }
-
-  return resScore - sizePenalty;
-}
-
-function filterAndSelectStreams(rawItems, settings, addonConfig, type, autoPick) {
-  const blockedTags = (settings.blockedQualityTags || DEFAULT_SETTINGS.blockedQualityTags)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const blockedProviders = new Set(
-    (settings.blockedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean)
-  );
-  const trustedProviders = new Set(
-    (settings.trustedProviders || []).map((s) => s.toLowerCase().trim()).filter(Boolean)
-  );
-
-  const seenUrls = new Set();
-  const candidates = [];
-
-  for (const item of rawItems) {
-    const stream = item.stream;
-    if (!isDirectPlayableStream(stream)) continue;
-
-    const cleanUrl = stream.url.trim();
-    if (seenUrls.has(cleanUrl)) continue;
-    seenUrls.add(cleanUrl);
-
-    const meta = parseStreamMeta(stream, addonConfig.name);
-
-    const hasBlockedTag = blockedTags.some((tag) => {
-      const rx = new RegExp(`\\b${escapeRegex(tag)}\\b`, "i");
-      return rx.test(meta.hay);
-    });
-    if (hasBlockedTag) continue;
-
-    if (blockedProviders.has(meta.provider.toLowerCase())) continue;
-
-    if (type === "series" && Number(settings.tvMaxSizeMb) > 0 && meta.sizeMb && meta.sizeMb > Number(settings.tvMaxSizeMb)) {
-      continue;
-    }
-
-    const isTrusted = trustedProviders.has(meta.provider.toLowerCase());
-
-    candidates.push({
-      id: crypto.randomUUID(),
-      addonId: addonConfig.id,
-      addonName: addonConfig.name,
-      addonLogo: addonConfig.logo || "",
-      priority: addonConfig.priority ?? 99,
-      provider: meta.provider,
-      resolution: meta.resolution,
-      sizeMb: meta.sizeMb,
-      trusted: isTrusted,
-      stream: {
-        name: stream.name || `${addonConfig.name} · ${meta.resolution}`,
-        title: stream.title || stream.description || "",
-        url: cleanUrl,
-        behaviorHints: stream.behaviorHints ? { ...stream.behaviorHints } : undefined
-      }
-    });
-  }
-
-  let pool = [...candidates];
-
-  if (type === "series" && settings.capSeriesAt720p) {
-    const upTo720 = pool.filter((c) => c.resolution === "720p" || c.resolution === "540p" || c.resolution === "480p" || c.resolution === "360p");
-    if (upTo720.length > 0) {
-      const exact720 = upTo720.filter((c) => c.resolution === "720p");
-      pool = exact720.length > 0 ? exact720 : (settings.fallbackLowRes ? upTo720 : []);
-    } else if (!settings.fallbackLowRes) {
-      pool = [];
-    }
-  }
-
-  pool.sort((a, b) => {
-    if (a.trusted !== b.trusted) return a.trusted ? -1 : 1;
-    return scoreStreamForBalance(b, type) - scoreStreamForBalance(a, type);
-  });
-
-  const cap = Number(addonConfig.maxLinksPerItem) > 0 ? Number(addonConfig.maxLinksPerItem) : 5;
-  const picked = autoPick ? pool.slice(0, cap) : [];
-
-  return { candidates: pool.slice(0, 30), picked };
-}
-
-function cacheKeyFor(type, id) {
-  return `cache:${type}:${encodeURIComponent(id)}`;
-}
-
-async function listCachedItems(kv) {
-  const listed = await kv.list({ prefix: "cache:" });
+async function listCachedForCookie(kv, cookieId) {
+  const prefix = `cache:${encodeURIComponent(cookieId)}:`;
+  const listed = await kv.list({ prefix });
   const now = Date.now();
   const items = [];
 
@@ -270,6 +84,134 @@ async function listCachedItems(kv) {
   return items;
 }
 
+async function performCacheFetch(kv, state, payload) {
+  const {
+    cookieId,
+    type,
+    streamId,
+    label,
+    tmdbId,
+    season,
+    episode,
+    ttlMinutes,
+    autoPick = true,
+    selectedUrls = null,
+  } = payload;
+
+  const targetCookie =
+    state.cookies.find((c) => c.id === cookieId) ||
+    state.cookies.find((c) => c.id === state.activeCookieId) ||
+    state.cookies[0];
+
+  if (!targetCookie || !targetCookie.uiCookie) {
+    return { error: "Selected cookie has no UI token set." };
+  }
+
+  const mins = Math.max(20, Math.min(Number(ttlMinutes) || 60, 10080)); // 20m to 7d (10080m)
+  const mediaType = type === "series" ? "tv" : "movie";
+
+  let cleanTmdbId = tmdbId;
+  if (!cleanTmdbId && String(streamId).startsWith("tmdb:")) {
+    cleanTmdbId = String(streamId).split(":")[1];
+  }
+  if (!cleanTmdbId && String(streamId).startsWith("tt")) {
+    const imdbBase = String(streamId).split(":")[0];
+    const res = await fetch(
+      `https://api.themoviedb.org/3/find/${encodeURIComponent(imdbBase)}?api_key=439c478a771f35c05022f9feabcca01c&external_source=imdb_id`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const hit = mediaType === "tv" ? data.tv_results?.[0] : data.movie_results?.[0];
+      if (hit?.id) cleanTmdbId = String(hit.id);
+    }
+  }
+
+  if (!cleanTmdbId) {
+    return { error: "Could not resolve TMDB ID for this title." };
+  }
+
+  const { streams: rawStreams, mediaInfo } = await getShowboxStreams(
+    cleanTmdbId,
+    mediaType,
+    season ? Number(season) : null,
+    episode ? Number(episode) : null,
+    targetCookie.uiCookie
+  );
+
+  const chosen = Array.isArray(selectedUrls)
+    ? rawStreams.filter((s) => selectedUrls.includes(s.url))
+    : selectStreamsForCache(rawStreams, type, {
+        ttlMinutes: mins,
+        allowCompactOrg: state.settings.allowCompactOrgShort,
+        prefer1080pSeries: state.settings.prefer1080pSeries,
+      });
+
+  const now = Date.now();
+  const expiresAt = now + mins * 60000;
+  const fallbackTitle =
+    label ||
+    (mediaType === "tv" && season && episode
+      ? `${mediaInfo?.title || "Series"} S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
+      : mediaInfo?.title || streamId);
+
+  const formattedLinks = chosen.map((raw) => {
+    const fmt = formatStream(raw, fallbackTitle, targetCookie.name, targetCookie.formatter || "pawplay");
+    return {
+      quality: raw.quality || "Unknown",
+      size: raw.size || "Unknown",
+      url: raw.url,
+      headers: raw.headers || null,
+      behaviorHints: raw.behaviorHints || undefined,
+      stream: {
+        name: fmt.name,
+        title: fmt.title,
+        url: raw.url,
+        ...(raw.headers ? { headers: raw.headers } : {}),
+        ...(raw.behaviorHints ? { behaviorHints: raw.behaviorHints } : {}),
+      },
+      cachedAt: now,
+      expiresAt,
+    };
+  });
+
+  if (!autoPick) {
+    return {
+      saved: false,
+      ttlMinutes: mins,
+      candidates: rawStreams.map((r) => ({
+        quality: r.quality || "Unknown",
+        size: r.size || "Unknown",
+        title: r.title || fallbackTitle,
+        url: r.url,
+      })),
+    };
+  }
+
+  if (formattedLinks.length === 0) {
+    return { saved: false, count: 0, candidates: [] };
+  }
+
+  const record = {
+    key: cacheKeyFor(targetCookie.id, type, streamId),
+    cookieId: targetCookie.id,
+    cookieName: targetCookie.name,
+    type,
+    streamId,
+    label: fallbackTitle,
+    tmdbId: String(cleanTmdbId),
+    season: season ? Number(season) : null,
+    episode: episode ? Number(episode) : null,
+    ttlMinutes: mins,
+    cachedAt: now,
+    updatedAt: now,
+    expiresAt,
+    links: formattedLinks,
+  };
+
+  await kv.put(record.key, JSON.stringify(record));
+  return { saved: true, count: formattedLinks.length, record };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -281,16 +223,20 @@ export default {
 
     const kv = env.SFL_CACHE;
 
+    // --- Single Dynamic Stremio & Nuvio Add-on Endpoint ---
     if (path === "/manifest.json") {
+      const state = await getAppState(kv);
+      const activeCookie =
+        state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0];
       return jsonResponse({
-        id: "org.saveforlater.cached.addon",
+        id: "org.saveforlater.cookiebox.addon",
         version: "1.0.0",
-        name: "SaveForLater?",
-        description: "Serves only pre-cached stream links from your SaveForLater? dashboard.",
+        name: `SaveForLater? (${activeCookie?.name || "world"})`,
+        description: "Serves cached ShowBox/FebBox links for the currently active cookie vault.",
         resources: ["stream"],
         types: ["movie", "series"],
         idPrefixes: ["tt", "tmdb"],
-        catalogs: []
+        catalogs: [],
       });
     }
 
@@ -299,103 +245,128 @@ export default {
       const [, type, rawId] = streamMatch;
       const decodedId = decodeURIComponent(rawId);
       const state = await getAppState(kv);
-      const enabledAddonIds = new Set(state.addons.filter((a) => a.enabled).map((a) => a.id));
-      const entry = await kv.get(cacheKeyFor(type, decodedId), { type: "json" });
+      const activeCookieId = state.activeCookieId;
       const now = Date.now();
 
-      if (!entry || entry.expiresAt <= now || !Array.isArray(entry.links)) {
-        return jsonResponse({ streams: [] });
+      const entry = await kv.get(cacheKeyFor(activeCookieId, type, decodedId), {
+        type: "json",
+      });
+
+      const streams = [];
+      if (entry && entry.expiresAt > now && Array.isArray(entry.links)) {
+        for (const l of entry.links) {
+          if ((l.expiresAt || entry.expiresAt) > now && l.stream?.url) {
+            const minsLeft = Math.max(
+              1,
+              Math.round(((l.expiresAt || entry.expiresAt) - now) / 60000)
+            );
+            streams.push({
+              ...l.stream,
+              title: `${l.stream.title}\n⏳ ${minsLeft}m left`,
+            });
+          }
+        }
       }
 
-      const activeLinks = entry.links.filter(
-        (l) => (l.expiresAt || entry.expiresAt) > now && (!l.addonId || enabledAddonIds.has(l.addonId))
-      );
-      activeLinks.sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+      // Append "Cache Next Episode" or "Next Episode Already Cached" card for series
+      if (type === "series" && decodedId.includes(":")) {
+        const parts = decodedId.split(":");
+        const baseId = parts[0];
+        const sNum = Number(parts[1]);
+        const eNum = Number(parts[2]);
+        if (sNum && eNum) {
+          const nextEp = eNum + 1;
+          const nextId = `${baseId}:${sNum}:${nextEp}`;
+          const nextEntry = await kv.get(cacheKeyFor(activeCookieId, "series", nextId), {
+            type: "json",
+          });
+          const nextTag = `S${String(sNum).padStart(2, "0")}E${String(nextEp).padStart(2, "0")}`;
 
-      const streams = activeLinks.map((l) => {
-        const minsLeft = Math.max(1, Math.round(((l.expiresAt || entry.expiresAt) - now) / 60000));
-        return {
-          ...l.stream,
-          name: `${l.stream.name || l.addonName} [${minsLeft}m]`,
-          title: [l.stream.title, `Cached via SaveForLater? (${minsLeft}m left)`].filter(Boolean).join("\n")
-        };
-      });
+          if (nextEntry && nextEntry.expiresAt > now && Array.isArray(nextEntry.links) && nextEntry.links.length > 0) {
+            streams.push({
+              name: `✅ ${nextTag} Cached`,
+              title: `Next episode (${nextTag}) is already cached — no need to cache again.`,
+              url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+              behaviorHints: { notWebReady: true },
+            });
+          } else {
+            const triggerUrl = `${url.origin}/api/trigger-next?cookieId=${encodeURIComponent(
+              activeCookieId
+            )}&streamId=${encodeURIComponent(nextId)}&season=${sNum}&episode=${nextEp}&tmdbId=${encodeURIComponent(
+              entry?.tmdbId || ""
+            )}&ttl=${entry?.ttlMinutes || 60}`;
+
+            streams.push({
+              name: `⚡ Cache ${nextTag}`,
+              title: `Tap to cache next episode (${nextTag}) into ${activeCookieId} vault.`,
+              url: triggerUrl,
+            });
+          }
+        }
+      }
 
       return jsonResponse({ streams });
     }
 
-    if (path === "/api/state" && request.method === "GET") {
+    // Trigger next episode cache from inside player card
+    if (path === "/api/trigger-next") {
       const state = await getAppState(kv);
-      const cached = await listCachedItems(kv);
-      return jsonResponse({ ...state, cached });
-    }
+      const cookieId = url.searchParams.get("cookieId") || state.activeCookieId;
+      const streamId = url.searchParams.get("streamId");
+      const season = Number(url.searchParams.get("season")) || null;
+      const episode = Number(url.searchParams.get("episode")) || null;
+      const tmdbId = url.searchParams.get("tmdbId") || "";
+      const ttlMinutes = Number(url.searchParams.get("ttl")) || 60;
 
-    if (path === "/api/addons" && request.method === "PUT") {
-      const body = await request.json();
-      const state = await getAppState(kv);
-      state.addons = Array.isArray(body.addons) ? body.addons : state.addons;
-      await saveAppState(kv, state);
-      return jsonResponse({ ok: true, addons: state.addons });
-    }
+      if (streamId) {
+        await performCacheFetch(kv, state, {
+          cookieId,
+          type: "series",
+          streamId,
+          tmdbId,
+          season,
+          episode,
+          ttlMinutes,
+          autoPick: true,
+        });
+      }
 
-    if (path === "/api/addons/inspect" && request.method === "POST") {
-      const body = await request.json();
-      const manifestUrl = normalizeManifestUrl(body.manifestUrl);
-      const res = await fetch(manifestUrl, { signal: AbortSignal.timeout(6500) });
-      if (!res.ok) return jsonResponse({ error: `Manifest HTTP ${res.status}` }, 400);
-      const manifest = await res.json();
-      return jsonResponse({
-        id: manifest.id || crypto.randomUUID(),
-        name: manifest.name || "Unnamed Addon",
-        logo: manifest.logo || "",
-        version: manifest.version || "1.0.0",
-        description: manifest.description || "",
-        types: manifest.types || ["movie", "series"],
-        resources: Array.isArray(manifest.resources)
-          ? manifest.resources.map((r) => (typeof r === "string" ? r : r.name)).filter(Boolean)
-          : ["stream"],
-        manifestUrl,
-        baseUrl: baseUrlFromManifest(manifestUrl)
+      return new Response("Next episode queued to cache.", {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS_HEADERS },
       });
     }
 
-    if (path === "/api/addons/discover-providers" && request.method === "POST") {
+    // --- State, Cookies & Settings ---
+    if (path === "/api/state" && request.method === "GET") {
       const state = await getAppState(kv);
-      const enabledAddons = state.addons.filter((a) => a.enabled);
-      const probes = [
-        { type: "movie", id: "tt0137523" },
-        { type: "series", id: "tt0460649:1:7" }
-      ];
+      const cached = await listCachedForCookie(kv, state.activeCookieId);
+      return jsonResponse({ ...state, cached });
+    }
 
-      const updatedAddons = state.addons.map((addon) => ({
-        ...addon,
-        providers: Array.isArray(addon.providers) ? [...addon.providers] : []
-      }));
-
-      for (const addon of updatedAddons) {
-        if (!addon.enabled) continue;
-        const foundSet = new Set(addon.providers);
-        const base = baseUrlFromManifest(addon.manifestUrl);
-        for (const p of probes) {
-          try {
-            const res = await fetch(`${base}/stream/${p.type}/${encodeURIComponent(p.id)}.json`, {
-              signal: AbortSignal.timeout(5500)
-            });
-            if (!res.ok) continue;
-            const data = await res.json();
-            for (const s of data.streams || []) {
-              if (!isDirectPlayableStream(s)) continue;
-              const prov = extractProviderName(s, addon.name);
-              if (prov) foundSet.add(prov);
-            }
-          } catch {}
+    if (path === "/api/cookies" && request.method === "PUT") {
+      const body = await request.json();
+      const state = await getAppState(kv);
+      if (Array.isArray(body.cookies) && body.cookies.length > 0) {
+        state.cookies = body.cookies;
+        if (!state.cookies.some((c) => c.id === state.activeCookieId)) {
+          state.activeCookieId = state.cookies[0].id;
         }
-        addon.providers = [...foundSet];
+        await saveAppState(kv, state);
       }
+      const cached = await listCachedForCookie(kv, state.activeCookieId);
+      return jsonResponse({ ok: true, ...state, cached });
+    }
 
-      state.addons = updatedAddons;
-      await saveAppState(kv, state);
-      return jsonResponse({ addons: state.addons });
+    if (path === "/api/cookies/active" && request.method === "POST") {
+      const body = await request.json();
+      const state = await getAppState(kv);
+      if (body.activeCookieId && state.cookies.some((c) => c.id === body.activeCookieId)) {
+        state.activeCookieId = body.activeCookieId;
+        await saveAppState(kv, state);
+      }
+      const cached = await listCachedForCookie(kv, state.activeCookieId);
+      return jsonResponse({ ok: true, activeCookieId: state.activeCookieId, cached });
     }
 
     if (path === "/api/settings" && request.method === "PUT") {
@@ -406,226 +377,60 @@ export default {
       return jsonResponse({ ok: true, settings: state.settings });
     }
 
+    // --- TMDB Endpoints ---
     if (path === "/api/tmdb/trending" && request.method === "GET") {
-      const [mRes, tRes] = await Promise.all([
-        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(TMDB_API_KEY)}`),
-        fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(TMDB_API_KEY)}`)
+      const [movies, shows] = await Promise.all([
+        getTrendingTmdb("movie", 20),
+        getTrendingTmdb("series", 20),
       ]);
-      const [mData, tData] = await Promise.all([mRes.json(), tRes.json()]);
-
-      const mapItem = (r, mediaType) => ({
-        tmdbId: r.id,
-        mediaType,
-        title: r.title || r.name,
-        year: (r.release_date || r.first_air_date || "").slice(0, 4),
-        rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
-        posterPath: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : "",
-        overview: r.overview || ""
-      });
-
-      return jsonResponse({
-        movies: (mData.results || []).slice(0, 20).map((r) => mapItem(r, "movie")),
-        shows: (tData.results || []).slice(0, 20).map((r) => mapItem(r, "series"))
-      });
+      return jsonResponse({ movies, shows });
     }
 
     if (path === "/api/tmdb/search" && request.method === "GET") {
       const q = (url.searchParams.get("q") || "").trim();
-      if (!q) return jsonResponse({ results: [] });
-
-      const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(q)}&include_adult=false`;
-      const res = await fetch(tmdbUrl);
-      const data = await res.json();
-      const results = (data.results || [])
-        .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-        .slice(0, 16)
-        .map((r) => ({
-          tmdbId: r.id,
-          mediaType: r.media_type === "tv" ? "series" : "movie",
-          title: r.title || r.name,
-          year: (r.release_date || r.first_air_date || "").slice(0, 4),
-          rating: r.vote_average ? Number(r.vote_average).toFixed(1) : null,
-          posterPath: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : "",
-          overview: r.overview || ""
-        }));
+      const results = await searchTmdbMulti(q);
       return jsonResponse({ results });
     }
 
-    const tvDetailsMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)$/);
-    if (tvDetailsMatch && request.method === "GET") {
-      const [, tmdbId] = tvDetailsMatch;
-      const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
-      const data = await res.json();
-      const seasons = (data.seasons || [])
-        .filter((s) => s.season_number > 0)
-        .map((s) => ({
-          seasonNumber: s.season_number,
-          name: s.name || `Season ${s.season_number}`,
-          posterPath: s.poster_path ? `https://image.tmdb.org/t/p/w300${s.poster_path}` : "",
-          episodeCount: s.episode_count || 0
-        }));
-      return jsonResponse({
-        seasons: seasons.length ? seasons : [{ seasonNumber: 1, name: "Season 1", posterPath: "", episodeCount: 10 }]
-      });
+    const tvSeasonsMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)$/);
+    if (tvSeasonsMatch && request.method === "GET") {
+      const details = await getTmdbTvSeasons(tvSeasonsMatch[1]);
+      return jsonResponse(details || { seasons: [] });
+    }
+
+    const tvEpisodesMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)\/season\/(\d+)$/);
+    if (tvEpisodesMatch && request.method === "GET") {
+      const episodes = await getTmdbSeasonEpisodes(tvEpisodesMatch[1], tvEpisodesMatch[2]);
+      return jsonResponse({ episodes });
     }
 
     if (path === "/api/tmdb/external" && request.method === "GET") {
       const type = url.searchParams.get("type");
       const tmdbId = url.searchParams.get("tmdbId");
       if (!tmdbId) return jsonResponse({ imdbId: null });
-
       const tmdbType = type === "series" ? "tv" : "movie";
-      const res = await fetch(`https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/external_ids?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
+      const res = await fetch(
+        `https://api.themoviedb.org/3/${tmdbType}/${tmdbId}/external_ids?api_key=439c478a771f35c05022f9feabcca01c`
+      );
       const data = await res.json();
       return jsonResponse({ imdbId: data.imdb_id || `tmdb:${tmdbId}` });
     }
 
-    const seasonMatch = path.match(/^\/api\/tmdb\/tv\/(\d+)\/season\/(\d+)$/);
-    if (seasonMatch && request.method === "GET") {
-      const [, tmdbId, seasonNum] = seasonMatch;
-      const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNum}?api_key=${encodeURIComponent(TMDB_API_KEY)}`);
-      const data = await res.json();
-      const episodes = (data.episodes || []).map((ep) => ({
-        episodeNumber: ep.episode_number,
-        name: ep.name || `Episode ${ep.episode_number}`,
-        stillPath: ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : "",
-        airDate: ep.air_date || ""
-      }));
-      return jsonResponse({ episodes });
-    }
-
+    // --- Cache Endpoints ---
     if (path === "/api/cache/fetch" && request.method === "POST") {
       const body = await request.json();
-      const { type, streamId, label, tmdbId, season, episode, autoPick = true } = body;
-      if (!type || !streamId) return jsonResponse({ error: "type and streamId required" }, 400);
-
       const state = await getAppState(kv);
-      const enabledAddons = [...state.addons]
-        .filter((a) => a.enabled === true)
-        .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
-
-      const collected = [];
-      const addonProvidersMap = new Map(
-        state.addons.map((a) => [a.id, new Set(Array.isArray(a.providers) ? a.providers : [])])
-      );
-
-      for (const addon of enabledAddons) {
-        const base = baseUrlFromManifest(addon.manifestUrl);
-        const endpoint = `${base}/stream/${type}/${encodeURIComponent(streamId)}.json`;
-        const timeout = Number(addon.timeoutMs) > 0 ? Number(addon.timeoutMs) : 7000;
-        try {
-          const res = await fetch(endpoint, { signal: AbortSignal.timeout(timeout) });
-          if (!res.ok) continue;
-          const payload = await res.json();
-          const pSet = addonProvidersMap.get(addon.id) || new Set();
-          for (const s of payload.streams || []) {
-            collected.push({ addon, stream: s });
-            if (isDirectPlayableStream(s)) {
-              const pName = extractProviderName(s, addon.name);
-              if (pName) pSet.add(pName);
-            }
-          }
-          addonProvidersMap.set(addon.id, pSet);
-        } catch {}
-      }
-
-      let providersChanged = false;
-      state.addons = state.addons.map((a) => {
-        const nextList = [...(addonProvidersMap.get(a.id) || [])];
-        if (JSON.stringify(nextList) !== JSON.stringify(a.providers || [])) {
-          providersChanged = true;
-          return { ...a, providers: nextList };
-        }
-        return a;
-      });
-      if (providersChanged) {
-        await saveAppState(kv, state);
-      }
-
-      let allCandidates = [];
-      let allPicked = [];
-
-      for (const addon of enabledAddons) {
-        const forAddon = collected.filter((c) => c.addon.id === addon.id);
-        const { candidates, picked } = filterAndSelectStreams(forAddon, state.settings, addon, type, autoPick);
-        allCandidates.push(...candidates);
-        allPicked.push(...picked);
-      }
-
-      if (state.settings.checkLiveness) {
-        const checked = [];
-        for (const item of allCandidates) {
-          const alive = await checkUrlAlive(item.stream.url, 2400);
-          if (alive) {
-            item.alive = true;
-            checked.push(item);
-          }
-        }
-        allCandidates = checked;
-        const aliveIds = new Set(checked.map((c) => c.id));
-        allPicked = allPicked.filter((p) => aliveIds.has(p.id));
-      }
-
-      const ttlMinutes = Number(body.ttlMinutes) || Number(state.settings.defaultTtlMinutes) || 60;
-      const now = Date.now();
-      const expiresAt = now + ttlMinutes * 60000;
-
-      if (autoPick) {
-        if (allPicked.length === 0) {
-          return jsonResponse({ saved: false, count: 0, candidates: allCandidates });
-        }
-        const linksToStore = allPicked.map((p) => ({
-          ...p,
-          cachedAt: now,
-          expiresAt
-        }));
-        const record = {
-          key: cacheKeyFor(type, streamId),
-          type,
-          streamId,
-          label: label || streamId,
-          tmdbId: tmdbId || null,
-          season: season ?? null,
-          episode: episode ?? null,
-          cachedAt: now,
-          updatedAt: now,
-          expiresAt,
-          links: linksToStore
-        };
-        await kv.put(record.key, JSON.stringify(record));
-        return jsonResponse({ saved: true, count: linksToStore.length, record, candidates: allCandidates });
-      }
-
-      return jsonResponse({ saved: false, candidates: allCandidates, expiresAt });
+      const result = await performCacheFetch(kv, state, body);
+      if (result.error) return jsonResponse({ error: result.error }, 400);
+      return jsonResponse(result);
     }
 
     if (path === "/api/cache/save" && request.method === "POST") {
       const body = await request.json();
-      const { type, streamId, label, tmdbId, season, episode, selectedLinks = [], ttlMinutes } = body;
-      if (!Array.isArray(selectedLinks) || selectedLinks.length === 0) {
-        return jsonResponse({ error: "Select at least one link to cache." }, 400);
-      }
       const state = await getAppState(kv);
-      const mins = Number(ttlMinutes) || Number(state.settings.defaultTtlMinutes) || 60;
-      const now = Date.now();
-      const expiresAt = now + mins * 60000;
-
-      const record = {
-        key: cacheKeyFor(type, streamId),
-        type,
-        streamId,
-        label: label || streamId,
-        tmdbId: tmdbId || null,
-        season: season ?? null,
-        episode: episode ?? null,
-        cachedAt: now,
-        updatedAt: now,
-        expiresAt,
-        links: selectedLinks.map((l) => ({ ...l, cachedAt: now, expiresAt }))
-      };
-
-      await kv.put(record.key, JSON.stringify(record));
-      return jsonResponse({ ok: true, record });
+      const result = await performCacheFetch(kv, state, { ...body, autoPick: true });
+      if (result.error) return jsonResponse({ error: result.error }, 400);
+      return jsonResponse({ ok: true, ...result });
     }
 
     if (path === "/api/cache/extend" && request.method === "POST") {
@@ -641,7 +446,7 @@ export default {
       entry.updatedAt = now;
       entry.links = (entry.links || []).map((l) => ({
         ...l,
-        expiresAt: Math.max(now, l.expiresAt || entry.expiresAt) + deltaMs
+        expiresAt: Math.max(now, l.expiresAt || entry.expiresAt) + deltaMs,
       }));
 
       await kv.put(key, JSON.stringify(entry));
@@ -656,5 +461,5 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  }
+  },
 };
