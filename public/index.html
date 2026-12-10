@@ -6,17 +6,17 @@
   <title>SaveForLater?</title>
   <style>
     :root {
-      --bg: #0e0e10;
-      --surface: #16161a;
-      --surface-2: #1e1e24;
-      --border: #2e2e38;
-      --text: #f3f3f6;
-      --muted: #9a9aa8;
-      --accent: #f5c451;
-      --accent-ink: #0e0e10;
-      --ok-green: #198754;
-      --ok-bright: #22b8a3;
-      --danger: #e05252;
+      --bg: #0e0e11;
+      --surface: #17171c;
+      --surface-2: #202028;
+      --border: #32323e;
+      --text: #efeff4;
+      --muted: #9898a8;
+      --accent: #d4a84f;
+      --accent-ink: #111114;
+      --ok-bg: #132b21;
+      --ok-bright: #4a9d8e;
+      --danger: #b85450;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -34,8 +34,8 @@
       margin: 0;
       background-color: var(--bg);
       background-image:
-        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
       background-size: 24px 24px;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
@@ -51,13 +51,14 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(14, 14, 16, 0.96);
+      background: rgba(16, 16, 20, 0.96);
       border-bottom: 2px solid var(--accent);
       padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     }
 
     .brand {
@@ -65,7 +66,7 @@
       align-items: center;
       gap: 9px;
       font-weight: 800;
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       letter-spacing: -0.02em;
       background: transparent;
       border: 0;
@@ -79,6 +80,7 @@
       background: var(--accent);
       display: inline-block;
       flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 0 rgba(0,0,0,0.6);
     }
 
     .bottom-nav {
@@ -87,11 +89,12 @@
       left: 10px;
       right: 10px;
       z-index: 35;
-      background: rgba(20, 20, 25, 0.98);
+      background: rgba(24, 24, 30, 0.98);
       border: 2px solid var(--accent);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       height: 60px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.7), 0 12px 24px rgba(0, 0, 0, 0.55);
     }
 
     .bottom-nav button {
@@ -107,6 +110,7 @@
       gap: 6px;
       height: 100%;
       padding: 0 6px;
+      box-shadow: none;
     }
 
     .bottom-nav button:last-child {
@@ -117,6 +121,7 @@
       background: var(--accent);
       color: var(--accent-ink);
       font-weight: 800;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.32);
     }
 
     button, input, select {
@@ -128,19 +133,22 @@
       font-size: 0.88rem;
     }
 
+    /* Tactile 3D Button Styling */
     button {
       cursor: pointer;
       font-weight: 600;
-      transition: transform 130ms var(--ease), opacity 130ms ease, background-color 130ms ease, border-color 130ms ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 0 rgba(0,0,0,0.65);
+      transition: transform 120ms var(--ease), box-shadow 120ms var(--ease), opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
       will-change: transform;
     }
 
     button:active {
-      transform: scale(0.96);
+      transform: translate3d(0, 2px, 0);
+      box-shadow: inset 0 1px 0 rgba(0,0,0,0.2), 0 1px 0 rgba(0,0,0,0.6);
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: wait;
     }
 
@@ -149,12 +157,17 @@
       color: var(--accent-ink);
       border-color: var(--accent);
       font-weight: 800;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 rgba(0,0,0,0.75);
+    }
+
+    button.primary:active {
+      box-shadow: inset 0 1px 0 rgba(0,0,0,0.2), 0 1px 0 rgba(0,0,0,0.7);
     }
 
     button.danger {
       border-color: var(--danger);
-      background: rgba(224, 82, 82, 0.16);
-      color: #ff9c9c;
+      background: rgba(184, 84, 80, 0.22);
+      color: #e8a3a0;
     }
 
     main {
@@ -176,11 +189,21 @@
       transform: translate3d(0, 0, 0);
     }
 
+    /* Tactile 3D Panel & Card Depth */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 14px;
       margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 4px 0 rgba(0,0,0,0.55);
+    }
+
+    .hero-vault-panel {
+      background: linear-gradient(180deg, #1d1d24 0%, #15151a 100%);
+      border: 2px solid var(--accent);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 0 rgba(0,0,0,0.68);
     }
 
     .panel-title {
@@ -218,17 +241,20 @@
       background: var(--surface-2);
       padding: 12px;
       margin-bottom: 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 3px 0 rgba(0,0,0,0.6);
     }
 
     .cookie-card.is-active {
       border: 2px solid var(--accent);
+      background: #24242e;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 0 rgba(0,0,0,0.75);
     }
 
     .color-dot {
       width: 14px;
       height: 14px;
       display: inline-block;
-      border: 1px solid rgba(255,255,255,0.35);
+      border: 1px solid rgba(255,255,255,0.3);
       flex-shrink: 0;
     }
 
@@ -264,6 +290,7 @@
       background: var(--surface-2);
       max-height: 250px;
       overflow-y: auto;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.65);
     }
 
     .suggestions-box.open {
@@ -282,6 +309,7 @@
       border-left: 0;
       border-right: 0;
       border-top: 0;
+      box-shadow: none;
     }
 
     .suggestion-row img {
@@ -296,7 +324,7 @@
       display: flex;
       gap: 10px;
       overflow-x: auto;
-      padding-bottom: 8px;
+      padding-bottom: 10px;
       scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch;
     }
@@ -319,6 +347,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 0 rgba(0,0,0,0.62);
       transition: transform 150ms var(--ease), border-color 150ms ease;
     }
 
@@ -395,6 +424,7 @@
       border: 2px solid var(--accent);
       padding: 12px;
       margin: 12px 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 5px 0 rgba(0,0,0,0.68);
     }
 
     .drawer.open {
@@ -435,7 +465,6 @@
 
     .season-tile.active {
       border-color: var(--accent);
-      background: rgba(255, 255, 255, 0.06);
       color: var(--accent);
     }
 
@@ -500,9 +529,8 @@
       border-color: var(--ok-bright);
     }
 
-    /* Universal Green Caching Banner */
     .status-banner {
-      background: #0f291e;
+      background: var(--ok-bg);
       border: 2px solid var(--ok-bright);
       padding: 10px 12px;
       margin-bottom: 12px;
@@ -510,7 +538,8 @@
       flex-direction: column;
       gap: 8px;
       font-size: 0.86rem;
-      color: #c8f7e4;
+      color: #c8e9dc;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
     }
 
     .status-banner.open {
@@ -536,12 +565,13 @@
       background: var(--surface-2);
       padding: 12px;
       margin-bottom: 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 0 rgba(0,0,0,0.6);
     }
 
     .pill {
       display: inline-block;
-      padding: 2px 6px;
-      font-size: 0.68rem;
+      padding: 2px 7px;
+      font-size: 0.7rem;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--accent);
@@ -550,7 +580,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.84);
+      background: rgba(0, 0, 0, 0.82);
       display: none;
       align-items: center;
       justify-content: center;
@@ -570,6 +600,7 @@
       background: var(--surface);
       border: 2px solid var(--accent);
       padding: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 6px 0 rgba(0,0,0,0.75);
     }
   </style>
 </head>
@@ -596,6 +627,16 @@
 
     <!-- VIEW 1: COOKIE VAULTS & FORMATTER -->
     <section id="view-cookies" class="view active">
+      <div class="hero-vault-panel">
+        <div class="panel-title">Active Cookie Vault Switcher</div>
+        <div id="vault-switcher-chips" class="chip-group"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Saved Cookie Vaults</div>
+        <div id="cookie-list"></div>
+      </div>
+
       <div class="panel">
         <div class="panel-title">Add ShowBox / FebBox UI Cookie</div>
         <div class="grid-2" style="margin-bottom:10px;">
@@ -605,7 +646,7 @@
           </label>
           <label>
             Universal App Color
-            <input id="new-cookie-color" type="color" value="#f5c451" style="height:38px; padding:2px;" />
+            <input id="new-cookie-color" type="color" value="#d4a84f" style="height:38px; padding:2px;" />
           </label>
           <label>
             Formatter Style for This Cookie
@@ -622,11 +663,6 @@
           </label>
         </div>
         <button class="primary" onclick="addCookieVault()">Save Cookie Vault</button>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">Saved Cookies (Select Active Vault)</div>
-        <div id="cookie-list"></div>
       </div>
 
       <div class="panel">
@@ -709,7 +745,6 @@
     </section>
   </main>
 
-  <!-- MANDATORY TIMER PICKER MODAL (20m TO 7d) -->
   <div id="timer-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="panel-title" id="timer-modal-title">Choose Cache Duration First</div>
@@ -756,21 +791,20 @@
     let bannerHideTimer = null;
 
     function getActiveCookie() {
-      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#f5c451", formatter: "pawplay" };
+      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#d4a84f", formatter: "pawplay" };
     }
 
     function applyCookieTheme() {
       const c = getActiveCookie();
-      const hex = c.color || "#f5c451";
+      const hex = c.color || "#d4a84f";
       document.documentElement.style.setProperty("--accent", hex);
 
-      // Compute high-contrast ink (dark for bright colors, light for dark colors)
       const clean = hex.replace("#", "");
-      const r = parseInt(clean.slice(0, 2), 16) || 245;
-      const g = parseInt(clean.slice(2, 4), 16) || 196;
-      const b = parseInt(clean.slice(4, 6), 16) || 81;
+      const r = parseInt(clean.slice(0, 2), 16) || 212;
+      const g = parseInt(clean.slice(2, 4), 16) || 168;
+      const b = parseInt(clean.slice(4, 6), 16) || 79;
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      document.documentElement.style.setProperty("--accent-ink", lum > 0.52 ? "#0e0e10" : "#f5f5f7");
+      document.documentElement.style.setProperty("--accent-ink", lum > 0.52 ? "#111114" : "#f3f3f6");
 
       document.getElementById("active-cookie-pill").textContent = c.name;
       document.getElementById("search-cookie-label").textContent = c.name;
@@ -823,6 +857,12 @@
       showStatus(`Manifest URL copied: ${url}`, 100, false);
     }
 
+    function copyPinnedManifest(cookieId) {
+      const url = `${location.origin}/c/${encodeURIComponent(cookieId)}/manifest.json`;
+      navigator.clipboard?.writeText(url);
+      showStatus(`Pinned manifest copied: ${url}`, 100, false);
+    }
+
     async function loadState() {
       const data = await api("/api/state");
       state = {
@@ -850,6 +890,17 @@
     }
 
     function renderCookies() {
+      const switcherBox = document.getElementById("vault-switcher-chips");
+      switcherBox.innerHTML = (state.cookies || []).map((c) => {
+        const isActive = c.id === state.activeCookieId;
+        return `
+          <button class="chip ${isActive ? "selected" : ""}" onclick="selectCookieVault('${escapeAttr(c.id)}')">
+            <span class="color-dot" style="background:${escapeAttr(c.color || "#d4a84f")}; margin-right:6px; vertical-align:middle;"></span>
+            <span>${escapeHtml(c.name)}</span>
+          </button>
+        `;
+      }).join("");
+
       const box = document.getElementById("cookie-list");
       box.innerHTML = (state.cookies || []).map((c, idx) => {
         const isActive = c.id === state.activeCookieId;
@@ -857,14 +908,15 @@
           <div class="cookie-card ${isActive ? "is-active" : ""}">
             <div class="row" style="justify-content:space-between;">
               <div class="row">
-                <span class="color-dot" style="background:${escapeAttr(c.color || "#f5c451")};"></span>
+                <span class="color-dot" style="background:${escapeAttr(c.color || "#d4a84f")};"></span>
                 <strong>${escapeHtml(c.name)}</strong>
                 <span class="pill mono">${escapeHtml(c.formatter || "pawplay")}</span>
                 <span class="pill mono">${c.uiCookie ? "TOKEN SET" : "NO TOKEN"}</span>
                 ${isActive ? `<span class="pill mono">ACTIVE</span>` : ""}
               </div>
               <div class="row">
-                ${!isActive ? `<button class="primary" onclick="selectCookieVault('${escapeAttr(c.id)}')">Select</button>` : ""}
+                ${!isActive ? `<button class="primary" onclick="selectCookieVault('${escapeAttr(c.id)}')">Switch</button>` : ""}
+                <button onclick="copyPinnedManifest('${escapeAttr(c.id)}')">Pin URL</button>
                 <button class="danger" onclick="deleteCookieVault(${idx})">Del</button>
               </div>
             </div>
@@ -892,7 +944,7 @@
         {
           id: slug,
           name,
-          color: colorInput.value || "#f5c451",
+          color: colorInput.value || "#d4a84f",
           formatter: fmtInput.value || "pawplay",
           uiCookie,
           enabled: true,
@@ -915,12 +967,11 @@
       });
       state.activeCookieId = res.activeCookieId || cookieId;
       state.cached = res.cached || [];
-      // Reset search and open episode drawer when switching cookies
       clearSearchAll(true);
       applyCookieTheme();
       renderCookies();
       renderCached();
-      showStatus(`Switched active vault to "${getActiveCookie().name}" — search reset.`, 100, false);
+      showStatus(`Active vault: "${getActiveCookie().name}" — search reset.`, 100, false);
     }
 
     async function deleteCookieVault(idx) {
@@ -938,7 +989,6 @@
       showStatus("Removed cookie vault (100%).", 100, false);
     }
 
-    // --- Search & Trending ---
     async function loadTrending() {
       const data = await api("/api/tmdb/trending");
       trendingData = { movies: data.movies || [], shows: data.shows || [] };
@@ -1050,7 +1100,6 @@
       return ext.imdbId || `tmdb:${tmdbId}`;
     }
 
-    // --- Mandatory Timer Picker (20m to 7d) ---
     function promptTimerForMovie(source, idx) {
       const item = getListBySource(source)[idx];
       if (!item) return;
@@ -1143,7 +1192,6 @@
             });
             if (r.saved) cachedCount += 1;
 
-            // 4.5s timeout between episodes before caching next episode
             if (i < episodes.length - 1 && !queueAbort) {
               showStatus(
                 `Waiting 4.5s before next episode (${i + 1}/${episodes.length} done)...`,
@@ -1171,7 +1219,6 @@
       queueAbort = true;
     }
 
-    // --- Seasons & Episodes Drawer ---
     async function openEpisodesDrawer(source, idx) {
       const item = getListBySource(source)[idx];
       if (!item) return;
@@ -1295,7 +1342,6 @@
       document.getElementById("selected-ep-count").textContent = selectedEpisodes.size;
     }
 
-    // --- Cached List & + Timer Extension ---
     async function extendCache(key, addMinutes, label) {
       await api("/api/cache/extend", { method: "POST", body: JSON.stringify({ key, addMinutes }) });
       await loadState();
