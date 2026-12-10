@@ -13,7 +13,7 @@ import { formatStream } from "./formatter.js";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, X-Vault-Password",
 };
 
 const DEFAULT_COOKIES = [
@@ -41,6 +41,13 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
       ...extraHeaders,
     },
   });
+}
+
+function isVaultAuthorized(request, env) {
+  const expected = String(env.VAULT_PASSWORD || "").trim();
+  if (!expected) return true;
+  const provided = String(request.headers.get("X-Vault-Password") || "").trim();
+  return provided.length > 0 && provided === expected;
 }
 
 async function getAppState(kv) {
@@ -90,14 +97,12 @@ function filterByTimerAndSize(rawStreams, type, ttlMinutes, settings) {
   const isShortWindow = ttlMinutes <= 120;
   const allowShortOrg = isShortWindow && Boolean(settings.allowCompactOrgShort);
 
-  // Drop CAM/junk tags
   const clean = rawStreams.filter((s) => {
     if (!s || !s.url) return false;
     const hay = `${s.name || ""} ${s.title || ""}`.toUpperCase();
     return !/\b(CAM|HDCAM|TS|TELESYNC|TC|SCR|SCREENER|SAMPLE)\b/.test(hay);
   });
 
-  // For long timers (> 2h), drop ORG links since ORG expires quickly
   const pool = isShortWindow
     ? clean
     : clean.filter((s) => getQualityLabel(s) !== "ORG");
@@ -123,7 +128,6 @@ function filterByTimerAndSize(rawStreams, type, ttlMinutes, settings) {
           .filter((v) => v !== null);
         const smallestHlsGB = hlsSizes.length > 0 ? Math.min(...hlsSizes) : null;
 
-        // If ORG is smaller than 720p/1080p HLS, cache ONLY that ORG link to save space
         if (smallestHlsGB === null || orgGB <= smallestHlsGB) {
           return [bestOrg];
         }
@@ -145,7 +149,6 @@ function filterByTimerAndSize(rawStreams, type, ttlMinutes, settings) {
     return picked;
   }
 
-  // Movie selection using your untouched selectStreamsForCache
   return selectStreamsForCache(working, "movie", {
     maxCacheGB: isShortWindow ? 5 : 6,
   }).filter((s) => isShortWindow || getQualityLabel(s) !== "ORG");
@@ -286,6 +289,7 @@ export default {
 
     const kv = env.SFL_CACHE;
 
+    // --- Open Player / Add-on Endpoints (no browser password prompt) ---
     const pinnedManifestMatch = path.match(/^\/c\/([^/]+)\/manifest\.json$/);
     if (path === "/manifest.json" || pinnedManifestMatch) {
       const state = await getAppState(kv);
@@ -420,6 +424,23 @@ export default {
         status: 200,
         headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS_HEADERS },
       });
+    }
+
+    // --- Vault Locker Password Gate for All Dashboard /api/* Endpoints ---
+    if (path === "/api/unlock" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const expected = String(env.VAULT_PASSWORD || "").trim();
+      const attempt = String(body.password || "").trim();
+      if (!expected || attempt === expected) {
+        return jsonResponse({ ok: true, locked: false });
+      }
+      return jsonResponse({ ok: false, error: "Incorrect vault password." }, 401);
+    }
+
+    if (path.startsWith("/api/")) {
+      if (!isVaultAuthorized(request, env)) {
+        return jsonResponse({ error: "Vault locked", locked: true }, 401);
+      }
     }
 
     if (path === "/api/state" && request.method === "GET") {
