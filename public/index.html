@@ -734,6 +734,7 @@
       height: 8px;
       background: var(--bg);
       border: 1px solid var(--border);
+      overflow: hidden;
     }
 
     .progress-fill {
@@ -741,6 +742,19 @@
       width: 0%;
       background: var(--ok-bright);
       transition: width 180ms var(--ease);
+    }
+
+    .progress-fill.is-remote-anim {
+      width: 100% !important;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--ok-bright),
+        var(--ok-bright) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+      background-size: 28px 28px;
+      animation: quotaBarber 0.65s linear infinite;
     }
 
     .cached-card {
@@ -828,6 +842,7 @@
       </div>
     </div>
 
+    <!-- VIEW 1: COOKIE VAULTS -->
     <section id="view-cookies" class="view active">
       <div class="hero-vault-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
@@ -892,6 +907,7 @@
       </div>
     </section>
 
+    <!-- VIEW 2: SEARCH & TRENDING -->
     <section id="view-search" class="view">
       <div class="panel">
         <div class="panel-title">Search Movies &amp; TV Shows (<span id="search-cookie-label" class="mono">world</span>)</div>
@@ -919,6 +935,7 @@
       </div>
     </section>
 
+    <!-- VIEW 3: GLOBAL FAVORITES -->
     <section id="view-favorites" class="view">
       <div class="panel">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -940,6 +957,7 @@
       </div>
     </section>
 
+    <!-- VIEW 4: CACHED LINKS -->
     <section id="view-cache" class="view">
       <div class="panel">
         <div class="panel-title">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">world</span>)</div>
@@ -976,6 +994,7 @@
     </aside>
   </main>
 
+  <!-- TIMER PICKER MODAL -->
   <div id="timer-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="panel-title" id="timer-modal-title">Choose Cache Duration First</div>
@@ -994,6 +1013,30 @@
       </div>
       <div class="row" style="justify-content:flex-end;">
         <button onclick="closeTimerModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COOKIE RENAME & RECOLOR MODAL -->
+  <div id="edit-cookie-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="panel-title">Edit Cookie Vault Name &amp; Color</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        Only updates display name and theme color — your saved UI cookie token stays untouched.
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <label>
+          Vault Name
+          <input id="edit-cookie-name" type="text" placeholder="Vault name" onkeydown="if(event.key==='Enter') saveCookieMetaEdit()" />
+        </label>
+        <label>
+          Vault Theme Color
+          <input id="edit-cookie-color" type="color" value="#cfa655" style="height:38px; padding:2px;" />
+        </label>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button onclick="closeEditCookieModal()">Cancel</button>
+        <button id="save-cookie-meta-btn" class="primary" onclick="saveCookieMetaEdit()">Save Changes</button>
       </div>
     </div>
   </div>
@@ -1025,9 +1068,12 @@
     let selectedEpisodes = new Set();
     let queueAbort = false;
     let pendingCacheAction = null;
+    let editingCookieId = null;
     let suggestTimer = null;
     let bannerHideTimer = null;
     let progressTickTimer = null;
+    let lastRemoteJobId = null;
+    let isRemoteBannerActive = false;
 
     function getSessionPassword() {
       return sessionStorage.getItem(SESSION_KEY) || "";
@@ -1120,7 +1166,6 @@
       g = Math.round(g * 0.72 + neutral * 0.28);
       b = Math.round(b * 0.72 + neutral * 0.28);
 
-      // Keep light-mode accent dark enough for high contrast with white button text
       if (isLightMode) {
         r = Math.min(156, r);
         g = Math.min(138, g);
@@ -1154,7 +1199,7 @@
       document.getElementById("fav-cookie-label").textContent = c.name;
     }
 
-    function showStatus(msg, pct = null, allowStop = false, persistent = false) {
+    function showStatus(msg, pct = null, allowStop = false, persistent = false, remoteAnim = false) {
       clearTimeout(bannerHideTimer);
       const banner = document.getElementById("queue-banner");
       const qText = document.getElementById("queue-text");
@@ -1163,11 +1208,15 @@
       banner.classList.add("open");
       qText.textContent = msg;
       stopBtn.style.display = allowStop ? "inline-block" : "none";
+      fill.classList.toggle("is-remote-anim", Boolean(remoteAnim));
       if (typeof pct === "number") {
         fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       }
       if (!allowStop && !persistent) {
-        bannerHideTimer = setTimeout(() => banner.classList.remove("open"), 4000);
+        bannerHideTimer = setTimeout(() => {
+          fill.classList.remove("is-remote-anim");
+          banner.classList.remove("open");
+        }, 4000);
       }
     }
 
@@ -1246,6 +1295,50 @@
       state.settings.allowCompactOrgShort = document.getElementById("set-compact-org").checked;
       await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings: state.settings }) });
       showStatus("Preferences saved (100%).", 100, false, false);
+    }
+
+    // --- Edit Cookie Vault Name & Color (Pencil Button) ---
+    function openEditCookieModal(cookieId) {
+      const c = (state.cookies || []).find((x) => x.id === cookieId);
+      if (!c) return;
+      editingCookieId = cookieId;
+      document.getElementById("edit-cookie-name").value = c.name || "";
+      document.getElementById("edit-cookie-color").value = c.color || "#cfa655";
+      document.getElementById("edit-cookie-modal").classList.add("open");
+      setTimeout(() => document.getElementById("edit-cookie-name")?.focus(), 40);
+    }
+
+    function closeEditCookieModal() {
+      document.getElementById("edit-cookie-modal").classList.remove("open");
+      editingCookieId = null;
+    }
+
+    async function saveCookieMetaEdit() {
+      if (!editingCookieId) return;
+      const name = document.getElementById("edit-cookie-name").value.trim();
+      const color = document.getElementById("edit-cookie-color").value;
+      if (!name) {
+        showStatus("Enter a vault name.", 100, false, false);
+        return;
+      }
+      const btn = document.getElementById("save-cookie-meta-btn");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await api("/api/cookies/meta", {
+          method: "PATCH",
+          body: JSON.stringify({ cookieId: editingCookieId, name, color }),
+        });
+        if (res.locked) return;
+        if (res.ok && Array.isArray(res.cookies)) {
+          state.cookies = res.cookies;
+          closeEditCookieModal();
+          applyCookieTheme();
+          renderCookies();
+          showStatus(`Updated vault "${name}" (100%).`, 100, false, false);
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function checkCookieQuota(cookieId) {
@@ -1394,6 +1487,7 @@
               <div class="row">
                 <span class="color-dot" style="background:${escapeAttr(dotColor)};"></span>
                 <strong>${escapeHtml(c.name)}</strong>
+                <button class="mono" onclick="openEditCookieModal('${escapeAttr(c.id)}')" title="Rename or change color" style="padding:3px 7px; font-size:0.78rem;">✎</button>
                 <span class="pill mono">${escapeHtml(c.formatter || "pawplay")}</span>
                 <span class="pill mono">${c.uiCookie ? "TOKEN SET" : "NO TOKEN"}</span>
                 ${isActive ? `<span class="pill mono">ACTIVE</span>` : ""}
@@ -1707,6 +1801,24 @@
       document.getElementById("timer-modal").classList.add("open");
     }
 
+    function promptTimerForNextCachedEpisode(encodedEntry) {
+      try {
+        const info = JSON.parse(decodeURIComponent(encodedEntry));
+        pendingCacheAction = {
+          kind: "next_single",
+          tmdbId: info.tmdbId,
+          streamId: info.nextStreamId,
+          label: info.nextLabel,
+          season: info.season,
+          episode: info.nextEpisode,
+        };
+        document.getElementById("timer-modal-title").textContent = `Cache Next: ${info.nextLabel}`;
+        document.getElementById("timer-modal").classList.add("open");
+      } catch {
+        // Ignore parse error
+      }
+    }
+
     function closeTimerModal() {
       document.getElementById("timer-modal").classList.remove("open");
       pendingCacheAction = null;
@@ -1716,6 +1828,47 @@
       const action = pendingCacheAction;
       closeTimerModal();
       if (!action) return;
+
+      if (action.kind === "next_single") {
+        let currentPct = 15;
+        showStatus(`Caching ${action.label} (${ttlMinutes}m) — ${currentPct}%`, currentPct, false, true);
+        clearInterval(progressTickTimer);
+        progressTickTimer = setInterval(() => {
+          if (currentPct < 88) {
+            currentPct += 6;
+            showStatus(`Caching ${action.label} — ${currentPct}%`, currentPct, false, true);
+          }
+        }, 650);
+
+        try {
+          const res = await api("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify({
+              cookieId: state.activeCookieId,
+              type: "series",
+              streamId: action.streamId,
+              label: action.label,
+              tmdbId: action.tmdbId,
+              season: action.season,
+              episode: action.episode,
+              ttlMinutes,
+              autoPick: true,
+            }),
+          });
+          clearInterval(progressTickTimer);
+          if (res.locked) return;
+          await loadState();
+          checkCookieQuota(state.activeCookieId);
+          if (res.saved) {
+            showStatus(`Completed 100%: cached ${action.label} in "${getActiveCookie().name}".`, 100, false, false);
+          } else {
+            showStatus(res.error || `Completed 100%: no links found for ${action.label}.`, 100, false, false);
+          }
+        } finally {
+          clearInterval(progressTickTimer);
+        }
+        return;
+      }
 
       if (action.kind === "movie") {
         const { source, idx, item } = action;
@@ -1983,6 +2136,34 @@
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
+    function buildNextEpisodeInfo(item, cachedIdSet) {
+      if (item.type !== "series" || !item.streamId || !String(item.streamId).includes(":")) {
+        return null;
+      }
+      const parts = String(item.streamId).split(":");
+      const baseId = parts[0];
+      const sNum = Number(item.season || parts[1]);
+      const eNum = Number(item.episode || parts[2]);
+      if (!sNum || !eNum) return null;
+
+      const nextEpisode = eNum + 1;
+      const nextStreamId = `${baseId}:${sNum}:${nextEpisode}`;
+      const nextTag = `S${String(sNum).padStart(2, "0")}E${String(nextEpisode).padStart(2, "0")}`;
+      const showBaseTitle = String(item.label || "Series").replace(/\s+S\d{1,2}E\d{1,2}$/i, "");
+      const nextLabel = `${showBaseTitle} ${nextTag}`;
+      const alreadyCached = cachedIdSet.has(nextStreamId);
+
+      return {
+        tmdbId: item.tmdbId || "",
+        season: sNum,
+        nextEpisode,
+        nextStreamId,
+        nextTag,
+        nextLabel,
+        alreadyCached,
+      };
+    }
+
     function renderCached() {
       const list = state.cached || [];
       document.getElementById("cache-count").textContent = list.length;
@@ -1991,8 +2172,14 @@
         box.innerHTML = `<div style="color:var(--muted);">No cached links in "${escapeHtml(getActiveCookie().name)}" right now.</div>`;
         return;
       }
+
+      const cachedIdSet = new Set(list.map((x) => x.streamId));
+
       box.innerHTML = list.map((item) => {
         const fav = item.tmdbId ? isFavorited(item.tmdbId, item.type) : false;
+        const nextInfo = buildNextEpisodeInfo(item, cachedIdSet);
+        const encodedNext = nextInfo ? encodeURIComponent(JSON.stringify(nextInfo)) : "";
+
         return `
           <div class="cached-card">
             <div class="row" style="justify-content:space-between;">
@@ -2014,12 +2201,62 @@
               <button onclick="extendCache('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
               <button onclick="extendCache('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
               <button onclick="extendCache('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              ${nextInfo
+                ? (nextInfo.alreadyCached
+                    ? `<button class="mono" disabled style="opacity:0.75; border-color:var(--ok-bright); color:var(--ok-bright);">✓ ${nextInfo.nextTag} Cached</button>`
+                    : `<button class="primary mono" onclick="promptTimerForNextCachedEpisode('${encodedNext}')">+ Cache ${nextInfo.nextTag}</button>`
+                  )
+                : ""
+              }
               ${item.tmdbId ? `<button class="${fav ? "primary" : ""}" onclick="toggleFavoriteFromCached('${escapeAttr(item.tmdbId)}', '${escapeAttr(item.type)}', '${escapeAttr(item.label)}')">${fav ? "★ Fav" : "☆ Fav"}</button>` : ""}
               <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    // --- Poll for Live Streaming-App Next-Episode Cache Requests ---
+    async function pollRemoteTriggerStatus() {
+      if (!getSessionPassword() || document.hidden) return;
+      try {
+        const res = await fetch("/api/remote-status", {
+          headers: { "X-Vault-Password": getSessionPassword() },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const st = data?.status;
+        if (!st) return;
+
+        if (st.active) {
+          isRemoteBannerActive = true;
+          lastRemoteJobId = st.jobId;
+          showStatus(
+            `Streaming app requested ${st.tag} in "${st.cookieName}" — caching now...`,
+            100,
+            false,
+            true,
+            true
+          );
+        } else if (st.done && isRemoteBannerActive && st.jobId === lastRemoteJobId) {
+          isRemoteBannerActive = false;
+          await loadState();
+          checkCookieQuota(st.cookieId || state.activeCookieId);
+          showStatus(
+            st.saved
+              ? `Streaming app request complete: cached ${st.tag} (${st.count} link(s)) in "${st.cookieName}".`
+              : `Streaming app request finished: no links found for ${st.tag}.`,
+            100,
+            false,
+            false,
+            false
+          );
+        }
+      } catch {
+        // Ignore transient network errors
+      }
     }
 
     function escapeHtml(str) {
@@ -2037,6 +2274,8 @@
         el.textContent = "TTL " + formatRemaining(Number(el.dataset.expires));
       });
     }, 1000);
+
+    setInterval(pollRemoteTriggerStatus, 2200);
 
     initSurfaceTheme();
     if (getSessionPassword()) {
