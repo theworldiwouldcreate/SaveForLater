@@ -59,11 +59,24 @@ async function getAppState(kv) {
       : DEFAULT_COOKIES;
   const activeCookieId =
     cookies.find((c) => c.id === saved?.activeCookieId)?.id || cookies[0].id;
-  const favorites = Array.isArray(saved?.favorites) ? saved.favorites : [];
+
+  const vaultFavorites =
+    saved?.vaultFavorites && typeof saved.vaultFavorites === "object"
+      ? { ...saved.vaultFavorites }
+      : {};
+
+  // Migrate any legacy flat favorites array into universalFavorites seamlessly
+  const universalFavorites = Array.isArray(saved?.universalFavorites)
+    ? saved.universalFavorites
+    : Array.isArray(saved?.favorites)
+    ? saved.favorites
+    : [];
+
   return {
     cookies,
     activeCookieId,
-    favorites,
+    vaultFavorites,
+    universalFavorites,
     settings: { ...DEFAULT_SETTINGS, ...(saved?.settings || {}) },
   };
 }
@@ -161,7 +174,7 @@ async function inspectCookieQuota(rawCookie) {
         };
       }
     } catch {
-      // Try next token candidate if any
+      // Try next candidate
     }
   }
 
@@ -504,7 +517,6 @@ export default {
       });
     }
 
-    // --- Triggered when tapping "Cache Next Episode" inside Nuvio / Stremio ---
     if (path === "/api/trigger-next") {
       const statusMode = url.searchParams.get("status");
       if (statusMode === "cached") {
@@ -530,7 +542,6 @@ export default {
             : streamId;
         const jobId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-        // Broadcast active streaming-app request status to open web app tabs
         await kv.put(
           "remote:status",
           JSON.stringify({
@@ -596,7 +607,7 @@ export default {
       });
     }
 
-    // --- Vault Locker Password Gate for All Dashboard /api/* Endpoints ---
+    // --- Vault Locker Password Gate ---
     if (path === "/api/unlock" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const expected = String(env.VAULT_PASSWORD || "").trim();
@@ -613,7 +624,6 @@ export default {
       }
     }
 
-    // Live polling endpoint for streaming-app triggered cache jobs
     if (path === "/api/remote-status" && request.method === "GET") {
       const status = await kv.get("remote:status", { type: "json" });
       return jsonResponse({ status: status || null });
@@ -630,7 +640,11 @@ export default {
       const state = await getAppState(kv);
       if (Array.isArray(body.cookies) && body.cookies.length > 0) {
         state.cookies = body.cookies;
-        if (!state.cookies.some((c) => c.id === state.activeCookieId)) {
+        const validIds = new Set(state.cookies.map((c) => c.id));
+        for (const keyId of Object.keys(state.vaultFavorites)) {
+          if (!validIds.has(keyId)) delete state.vaultFavorites[keyId];
+        }
+        if (!validIds.has(state.activeCookieId)) {
           state.activeCookieId = state.cookies[0].id;
         }
         await saveAppState(kv, state);
@@ -639,7 +653,6 @@ export default {
       return jsonResponse({ ok: true, ...state, cached });
     }
 
-    // Rename & recolor a cookie vault without touching its uiCookie token
     if (path === "/api/cookies/meta" && request.method === "PATCH") {
       const body = await request.json();
       const { cookieId, name, color } = body;
@@ -695,37 +708,66 @@ export default {
       return jsonResponse({ ok: true, settings: state.settings });
     }
 
+    // --- Toggle Per-Vault Star Favorite OR Universal Heart Favorite ---
     if (path === "/api/favorites/toggle" && request.method === "POST") {
       const body = await request.json();
       const item = body?.item;
+      const scope = body?.scope === "universal" ? "universal" : "vault";
+      const state = await getAppState(kv);
+      const cookieId = body?.cookieId || state.activeCookieId;
+
       if (!item || !item.tmdbId) {
         return jsonResponse({ error: "Invalid favorite item" }, 400);
       }
-      const state = await getAppState(kv);
+
       const mediaType = item.mediaType === "series" ? "series" : "movie";
       const tmdbId = String(item.tmdbId);
-      const existingIdx = state.favorites.findIndex(
-        (f) => String(f.tmdbId) === tmdbId && f.mediaType === mediaType
-      );
+      const cleanRecord = {
+        tmdbId,
+        mediaType,
+        title: String(item.title || "Untitled"),
+        year: String(item.year || ""),
+        poster: String(item.poster || ""),
+        rating: String(item.rating || ""),
+        addedAt: Date.now(),
+      };
 
       let added = false;
-      if (existingIdx >= 0) {
-        state.favorites.splice(existingIdx, 1);
+      if (scope === "universal") {
+        const idx = state.universalFavorites.findIndex(
+          (f) => String(f.tmdbId) === tmdbId && f.mediaType === mediaType
+        );
+        if (idx >= 0) {
+          state.universalFavorites.splice(idx, 1);
+        } else {
+          state.universalFavorites.unshift(cleanRecord);
+          added = true;
+        }
       } else {
-        state.favorites.unshift({
-          tmdbId,
-          mediaType,
-          title: String(item.title || "Untitled"),
-          year: String(item.year || ""),
-          poster: String(item.poster || ""),
-          rating: String(item.rating || ""),
-          addedAt: Date.now(),
-        });
-        added = true;
+        if (!Array.isArray(state.vaultFavorites[cookieId])) {
+          state.vaultFavorites[cookieId] = [];
+        }
+        const list = state.vaultFavorites[cookieId];
+        const idx = list.findIndex(
+          (f) => String(f.tmdbId) === tmdbId && f.mediaType === mediaType
+        );
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        } else {
+          list.unshift(cleanRecord);
+          added = true;
+        }
       }
 
       await saveAppState(kv, state);
-      return jsonResponse({ ok: true, added, favorites: state.favorites });
+      return jsonResponse({
+        ok: true,
+        added,
+        scope,
+        cookieId,
+        vaultFavorites: state.vaultFavorites,
+        universalFavorites: state.universalFavorites,
+      });
     }
 
     if (path === "/api/tmdb/trending" && request.method === "GET") {
