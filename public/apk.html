@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>SaveForLater?</title>
   <style>
     :root {
@@ -531,6 +534,20 @@
       animation: viewEnter 160ms var(--ease-spring) both;
     }
 
+    .suggestion-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: none;
+    }
+
     .h-scroll-row {
       display: flex;
       gap: 10px;
@@ -577,6 +594,13 @@
       background: var(--bg);
       border-bottom: 1px solid var(--border);
       overflow: hidden;
+    }
+
+    .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .fav-heart-btn {
@@ -728,6 +752,14 @@
       font-size: 0.74rem;
     }
 
+    .season-tile img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 4px;
+    }
+
     .season-tile.active {
       border-color: var(--accent);
       color: var(--accent);
@@ -756,6 +788,13 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+
+    .ep-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
     }
 
     .ep-still-empty {
@@ -868,6 +907,17 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
 
+    .stream-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 6px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -883,10 +933,10 @@
     <button class="brand" onclick="switchView('cookies')" title="Go to Cookie Vaults">
       <span class="brand-mark"></span>
       <span>SaveForLater?</span>
-      <span id="active-cookie-pill" class="pill mono">MATT</span>
+      <span id="active-cookie-pill" class="pill mono">...</span>
     </button>
     <div class="header-actions">
-      <button id="theme-toggle-btn" class="mono" onclick="toggleSurfaceTheme()" title="Switch Light / Dark Theme">Dark</button>
+      <button id="theme-toggle-btn" class="mono" onclick="toggleSurfaceTheme()" title="Switch Light / Dark Theme">Light</button>
       <button id="fav-nav-btn" class="mono" onclick="openFavoritesView()" title="Open Favorites">⭐ <span id="fav-count">0+0</span></button>
     </div>
   </header>
@@ -895,7 +945,7 @@
     <div id="queue-banner" class="status-banner">
       <div class="row" style="justify-content:space-between;">
         <span id="queue-text" class="mono">Ready</span>
-        <button id="queue-stop-btn" class="danger" onclick="stopBanner()">Dismiss</button>
+        <button id="queue-stop-btn" class="danger" onclick="stopQueueOrDismiss()">Stop / Dismiss</button>
       </div>
       <div class="progress-track">
         <div id="queue-progress" class="progress-fill"></div>
@@ -910,8 +960,11 @@
         </div>
         <div id="vault-switcher-chips" class="chip-group"></div>
         <div class="vault-footer-bar">
-          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Dynamic Add-on Manifest (Preview)</span>
-          <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Dynamic Add-on Manifest</span>
+          <div class="row">
+            <button id="lock-vault-btn" class="mono" onclick="lockVaultSession()" title="Lock Vault">Lock</button>
+            <button id="copy-manifest-btn" class="primary mono" onclick="copyManifestUrl()">Copy Manifest</button>
+          </div>
         </div>
       </div>
 
@@ -948,18 +1001,18 @@
             <div id="new-cookie-color-blocks" class="fixed-8-grid"></div>
           </div>
         </div>
-        <button class="primary" onclick="addLocalCookieVault()">Save Cookie Vault</button>
+        <button id="save-new-cookie-btn" class="primary" onclick="addCookieVault()">Save Cookie Vault</button>
       </div>
 
       <div class="panel">
         <div class="panel-title">Cache &amp; Stream Preferences</div>
         <div class="row">
           <label style="flex-direction:row; align-items:center; gap:8px; color:var(--text); cursor:pointer;">
-            <input id="set-1080p-series" type="checkbox" onchange="showStatus('Preference toggled in UI preview (100%).', 100)" />
+            <input id="set-1080p-series" type="checkbox" onchange="saveSettings()" />
             Prefer 1080p HLS for series
           </label>
           <label style="flex-direction:row; align-items:center; gap:8px; color:var(--text); cursor:pointer;">
-            <input id="set-compact-org" type="checkbox" checked onchange="showStatus('Preference toggled in UI preview (100%).', 100)" />
+            <input id="set-compact-org" type="checkbox" onchange="saveSettings()" />
             Allow compact ORG on short timers (&le;2h)
           </label>
         </div>
@@ -968,11 +1021,11 @@
 
     <section id="view-search" class="view">
       <div class="panel">
-        <div class="panel-title">Search Movies &amp; TV Shows (<span id="search-cookie-label" class="mono">MATT</span>)</div>
+        <div class="panel-title">Search Movies &amp; TV Shows (<span id="search-cookie-label" class="mono">...</span>)</div>
         <div class="search-wrap">
           <div class="row">
-            <input id="tmdb-query" type="text" placeholder="Filter preview titles..." style="flex:1; min-width:180px;" oninput="handleLocalSearch()" />
-            <button class="primary" onclick="handleLocalSearch()">Filter</button>
+            <input id="tmdb-query" type="text" placeholder="Type movie or series name..." style="flex:1; min-width:180px;" oninput="handleSearchInput()" onkeydown="if(event.key==='Enter') runFullSearch()" />
+            <button class="primary" onclick="runFullSearch()">Search</button>
             <button onclick="clearSearchAll()">Clear</button>
           </div>
           <div id="suggestions-box" class="suggestions-box"></div>
@@ -982,12 +1035,12 @@
 
       <div id="trending-section">
         <div class="panel">
-          <div class="panel-title">Preview Movies</div>
+          <div class="panel-title">Trending Movies</div>
           <div id="trending-movies" class="h-scroll-row"></div>
         </div>
 
         <div class="panel">
-          <div class="panel-title">Preview Shows</div>
+          <div class="panel-title">Trending Shows</div>
           <div id="trending-shows" class="h-scroll-row"></div>
         </div>
       </div>
@@ -997,7 +1050,7 @@
       <div class="panel fav-scoped-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
           <div class="panel-title" style="margin:0;" id="fav-view-heading">⭐ Vault Favorites</div>
-          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Active vault: <strong id="fav-cookie-label">MATT</strong></span>
+          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Active vault: <strong id="fav-cookie-label">...</strong></span>
         </div>
 
         <div id="fav-vault-switcher" class="chip-group" style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);"></div>
@@ -1018,7 +1071,10 @@
 
     <section id="view-cache" class="view">
       <div class="panel">
-        <div class="panel-title">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">MATT</span>)</div>
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <div class="panel-title" style="margin:0;">Cached Links for Active Cookie (<span id="cache-cookie-label" class="mono">...</span>)</div>
+          <button class="mono" onclick="loadState(true)" style="padding:5px 9px; font-size:0.76rem;">Refresh</button>
+        </div>
         <div id="cached-list"></div>
       </div>
     </section>
@@ -1026,7 +1082,7 @@
     <aside id="episodes-drawer" class="drawer" aria-label="Seasons and Episodes Drawer">
       <div class="drawer-header">
         <div>
-          <div class="panel-title" style="margin:0;">Seasons &amp; Episodes (Preview)</div>
+          <div class="panel-title" style="margin:0;">Seasons &amp; Episodes</div>
           <div id="drawer-show-title" style="font-weight:700; font-size:0.98rem;"></div>
         </div>
         <button onclick="closeEpisodesDrawer()">Close [×]</button>
@@ -1051,6 +1107,23 @@
       </div>
     </aside>
   </main>
+
+  <div id="unlock-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="panel-title">Vault Locker</div>
+      <div style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+        Enter your SaveForLater vault password to unlock live cookies, favorites, and cached links.
+      </div>
+      <label style="margin-bottom:10px;">
+        Vault Password
+        <input id="vault-password-input" type="password" placeholder="Enter VAULT_PASSWORD" onkeydown="if(event.key==='Enter') submitVaultUnlock()" />
+      </label>
+      <div id="unlock-error" class="mono" style="color:var(--danger-text); font-size:0.78rem; margin-bottom:10px;"></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="unlock-submit-btn" class="primary" onclick="submitVaultUnlock()">Unlock Vault</button>
+      </div>
+    </div>
+  </div>
 
   <div id="timer-modal" class="modal-backdrop">
     <div class="modal-box">
@@ -1093,6 +1166,17 @@
     </div>
   </div>
 
+  <div id="custom-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="panel-title" id="custom-modal-title">Select Streams to Cache</div>
+      <div id="custom-stream-list"></div>
+      <div class="row" style="justify-content:flex-end; margin-top:10px;">
+        <button onclick="closeCustomModal()">Cancel</button>
+        <button class="primary" onclick="saveCustomSelectedStreams()">Save Selected</button>
+      </div>
+    </div>
+  </div>
+
   <nav class="bottom-nav" id="bottom-nav" aria-label="Primary Navigation">
     <div class="nav-slider" id="nav-slider"></div>
     <button id="tab-cookies" class="active-tab" onclick="switchView('cookies')">Cookies</button>
@@ -1101,20 +1185,6 @@
   </nav>
 
   <script>
-    const SAMPLE_MOVIES = [
-      { tmdbId: "157336", mediaType: "movie", title: "Interstellar", year: "2014", rating: "8.4", poster: "" },
-      { tmdbId: "286217", mediaType: "movie", title: "The Martian", year: "2015", rating: "7.7", poster: "" },
-      { tmdbId: "70160", mediaType: "movie", title: "The Hunger Games", year: "2012", rating: "7.2", poster: "" },
-      { tmdbId: "550", mediaType: "movie", title: "Fight Club", year: "1999", rating: "8.4", poster: "" }
-    ];
-
-    const SAMPLE_SHOWS = [
-      { tmdbId: "1100", mediaType: "series", title: "How I Met Your Mother", year: "2005", rating: "8.2", poster: "" },
-      { tmdbId: "2316", mediaType: "series", title: "The Office", year: "2005", rating: "8.6", poster: "" },
-      { tmdbId: "48866", mediaType: "series", title: "The 100", year: "2014", rating: "7.9", poster: "" },
-      { tmdbId: "66732", mediaType: "series", title: "Stranger Things", year: "2016", rating: "8.6", poster: "" }
-    ];
-
     const FIXED_8_COLORS = [
       { slot: 1, key: "gold",    label: "Gold",    icon: "#e0b04b", dark: "#c49e54", darkInk: "#121215", light: "#8f6a22", lightInk: "#f7f7fa" },
       { slot: 2, key: "crimson", label: "Crimson", icon: "#d94c4a", dark: "#b86361", darkInk: "#f7f7fa", light: "#994341", lightInk: "#f7f7fa" },
@@ -1130,60 +1200,126 @@
       return FIXED_8_COLORS.find((c) => c.key === key) || FIXED_8_COLORS[2];
     }
 
+    function resolveColorPresetForCookie(cookie) {
+      if (cookie?.colorKey) return getFixedColorByKey(cookie.colorKey);
+      const hex = String(cookie?.color || "").toLowerCase();
+      if (!hex) return FIXED_8_COLORS[0];
+      const byExact = FIXED_8_COLORS.find(
+        (c) => c.icon.toLowerCase() === hex || c.dark.toLowerCase() === hex || c.light.toLowerCase() === hex
+      );
+      if (byExact) return byExact;
+      if (hex.startsWith("#c") || hex.startsWith("#d") || hex.startsWith("#e")) return FIXED_8_COLORS[0];
+      if (hex.startsWith("#8") || hex.startsWith("#9") || hex.startsWith("#a")) return FIXED_8_COLORS[4];
+      if (hex.startsWith("#3") || hex.startsWith("#4")) return FIXED_8_COLORS[3];
+      return FIXED_8_COLORS[2];
+    }
+
     let newCookieColorKey = "cobalt";
     let editCookieColorKey = "cobalt";
 
     let state = {
-      cookies: [
-        { id: "pod", name: "Pod", colorKey: "gold", formatter: "pawplay", uiCookie: "preview_token", enabled: true },
-        { id: "tyler", name: "Tyler", colorKey: "violet", formatter: "nexus", uiCookie: "preview_token", enabled: true },
-        { id: "matt", name: "MATT", colorKey: "cobalt", formatter: "rb3", uiCookie: "preview_token", enabled: true },
-        { id: "rtvi", name: "RTVI", colorKey: "emerald", formatter: "cinema", uiCookie: "preview_token", enabled: true }
-      ],
-      activeCookieId: "matt",
-      vaultFavorites: {
-        pod: [SAMPLE_SHOWS[0], SAMPLE_SHOWS[1]],
-        tyler: [SAMPLE_SHOWS[2], SAMPLE_SHOWS[3]],
-        matt: [SAMPLE_MOVIES[0]],
-        rtvi: [SAMPLE_MOVIES[1]]
-      },
-      universalFavorites: [SAMPLE_MOVIES[0]],
-      cached: [
-        {
-          key: "preview-1",
-          cookieId: "matt",
-          cookieName: "MATT",
-          type: "series",
-          streamId: "preview:1:1",
-          label: "The 100 S01E01",
-          tmdbId: "48866",
-          season: 1,
-          episode: 1,
-          expiresAt: Date.now() + 55 * 60000,
-          links: [{ quality: "720P", size: "340 MB" }]
-        }
-      ]
+      cookies: [],
+      activeCookieId: "",
+      vaultFavorites: {},
+      universalFavorites: [],
+      settings: { prefer1080pSeries: false, allowCompactOrgShort: true },
+      cached: []
     };
 
-    let quotaMap = {
-      pod: { configured: true, status: "ACTIVE", isVip: false, limitMB: 10240, usageMB: 0, remainingMB: 10240, limitGB: 10, usageGB: 0, remainingGB: 10, latencyMs: 128 },
-      tyler: { configured: true, status: "ACTIVE", isVip: false, limitMB: 10240, usageMB: 0, remainingMB: 10240, limitGB: 10, usageGB: 0, remainingGB: 10, latencyMs: 125 },
-      matt: { configured: true, status: "ACTIVE", isVip: false, limitMB: 10240, usageMB: 0, remainingMB: 10240, limitGB: 10, usageGB: 0, remainingGB: 10, latencyMs: 335 },
-      rtvi: { configured: true, status: "ACTIVE", isVip: false, limitMB: 10240, usageMB: 130, remainingMB: 10110, limitGB: 10, usageGB: 0.13, remainingGB: 9.87, latencyMs: 129 }
-    };
-
+    let quotaMap = {};
     let quotaLoadingIds = new Set();
     let quotaSweepIds = new Set();
+    let trendingMovies = [];
+    let trendingShows = [];
     let searchItems = [];
     let filteredFavItems = [];
-    let favScopeId = "matt";
+    let favScopeId = "";
     let favFilterType = "all";
     let activeShow = null;
     let activeSeason = 1;
+    let currentSeasonEpisodes = [];
     let selectedEpisodes = new Set();
     let pendingCacheAction = null;
+    let customModalPayload = null;
     let editingCookieId = null;
+    let stopQueueFlag = false;
+    let queueRunning = false;
     let bannerHideTimer = null;
+    let searchDebounceTimer = null;
+    let lastHandledRemoteJobId = null;
+
+    function getStoredVaultPassword() {
+      return localStorage.getItem("sfl_vault_password") || "";
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const pw = getStoredVaultPassword();
+      if (pw) headers["X-Vault-Password"] = pw;
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401 && data?.locked) {
+        openUnlockModal();
+        throw new Error("Vault locked");
+      }
+      if (!res.ok) {
+        throw new Error(data?.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function openUnlockModal(msg = "") {
+      document.getElementById("unlock-error").textContent = msg;
+      document.getElementById("unlock-modal").classList.add("open");
+      setTimeout(() => document.getElementById("vault-password-input")?.focus(), 40);
+    }
+
+    function closeUnlockModal() {
+      document.getElementById("unlock-modal").classList.remove("open");
+      document.getElementById("unlock-error").textContent = "";
+    }
+
+    async function submitVaultUnlock() {
+      const input = document.getElementById("vault-password-input");
+      const btn = document.getElementById("unlock-submit-btn");
+      const password = String(input.value || "").trim();
+      if (!password) {
+        document.getElementById("unlock-error").textContent = "Enter vault password.";
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          document.getElementById("unlock-error").textContent = data?.error || "Incorrect vault password.";
+          return;
+        }
+        localStorage.setItem("sfl_vault_password", password);
+        input.value = "";
+        closeUnlockModal();
+        await bootstrapApp();
+      } catch (err) {
+        document.getElementById("unlock-error").textContent = err.message || "Unlock failed.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function lockVaultSession() {
+      localStorage.removeItem("sfl_vault_password");
+      openUnlockModal("Vault locked on this device.");
+    }
 
     function initSurfaceTheme() {
       const saved = localStorage.getItem("sfl_preview_theme") || "dark";
@@ -1208,9 +1344,9 @@
       applySurfaceTheme(next);
     }
 
-    function computeThemePairForKey(colorKey) {
+    function computeThemePairForCookie(cookie) {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const preset = getFixedColorByKey(colorKey);
+      const preset = resolveColorPresetForCookie(cookie);
       return {
         accent: isLight ? preset.light : preset.dark,
         ink: isLight ? preset.lightInk : preset.darkInk,
@@ -1221,12 +1357,17 @@
     }
 
     function getActiveCookie() {
-      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0];
+      return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || {
+        id: "world",
+        name: "world",
+        colorKey: "gold",
+        formatter: "pawplay"
+      };
     }
 
     function applyCookieTheme() {
       const c = getActiveCookie();
-      const pair = computeThemePairForKey(c.colorKey);
+      const pair = computeThemePairForCookie(c);
       document.documentElement.style.setProperty("--accent", pair.accent);
       document.documentElement.style.setProperty("--accent-ink", pair.ink);
       document.documentElement.style.setProperty("--global-accent", pair.accent);
@@ -1251,7 +1392,7 @@
         favScopeId === "__universal__"
           ? getActiveCookie()
           : state.cookies.find((c) => c.id === favScopeId) || getActiveCookie();
-      const pair = computeThemePairForKey(targetVault.colorKey);
+      const pair = computeThemePairForCookie(targetVault);
       favView.style.setProperty("--accent", pair.accent);
       favView.style.setProperty("--accent-ink", pair.ink);
     }
@@ -1299,12 +1440,17 @@
       if (!persistent) {
         bannerHideTimer = setTimeout(() => {
           banner.classList.remove("open");
-        }, 3200);
+        }, 3400);
       }
     }
 
-    function stopBanner() {
-      document.getElementById("queue-banner").classList.remove("open");
+    function stopQueueOrDismiss() {
+      if (queueRunning) {
+        stopQueueFlag = true;
+        showStatus("Stopping after current episode...", 100, true);
+      } else {
+        document.getElementById("queue-banner").classList.remove("open");
+      }
     }
 
     function openFavoritesView() {
@@ -1343,22 +1489,64 @@
     }
 
     function copyManifestUrl() {
-      const url = `${location.origin || "https://saveforlater.ruuu-901.workers.dev"}/manifest.json`;
+      const url = `${location.origin}/manifest.json`;
       navigator.clipboard?.writeText(url).catch(() => {});
-      showStatus(`Preview manifest URL copied: ${url}`, 100);
+      showStatus(`Manifest URL copied: ${url}`, 100);
     }
 
     function copyPinnedManifest(cookieId) {
-      const url = `${location.origin || "https://saveforlater.ruuu-901.workers.dev"}/c/${encodeURIComponent(cookieId)}/manifest.json`;
+      const url = `${location.origin}/c/${encodeURIComponent(cookieId)}/manifest.json`;
       navigator.clipboard?.writeText(url).catch(() => {});
-      showStatus(`Pinned preview manifest copied: ${url}`, 100);
+      showStatus(`Pinned manifest copied: ${url}`, 100);
+    }
+
+    async function loadState(notify = false) {
+      const data = await apiFetch("/api/state");
+      state = {
+        cookies: data.cookies || [],
+        activeCookieId: data.activeCookieId || (data.cookies?.[0]?.id || ""),
+        vaultFavorites: data.vaultFavorites || {},
+        universalFavorites: data.universalFavorites || [],
+        settings: data.settings || { prefer1080pSeries: false, allowCompactOrgShort: true },
+        cached: data.cached || []
+      };
+      if (!favScopeId || (favScopeId !== "__universal__" && !state.cookies.some((c) => c.id === favScopeId))) {
+        favScopeId = state.activeCookieId;
+      }
+
+      document.getElementById("set-1080p-series").checked = Boolean(state.settings.prefer1080pSeries);
+      document.getElementById("set-compact-org").checked = Boolean(state.settings.allowCompactOrgShort);
+
+      applyCookieTheme();
+      renderCookies();
+      renderCached();
+      renderFavorites();
+      refreshAllPosterLists();
+      if (notify) showStatus("Synced with live KV store (100%).", 100);
+    }
+
+    async function saveSettings() {
+      const settings = {
+        prefer1080pSeries: document.getElementById("set-1080p-series").checked,
+        allowCompactOrgShort: document.getElementById("set-compact-org").checked
+      };
+      try {
+        const res = await apiFetch("/api/settings", {
+          method: "PUT",
+          body: JSON.stringify({ settings })
+        });
+        state.settings = res.settings || settings;
+        showStatus("Preferences saved to KV (100%).", 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
     function openEditCookieModal(cookieId) {
       const c = state.cookies.find((x) => x.id === cookieId);
       if (!c) return;
       editingCookieId = cookieId;
-      editCookieColorKey = getFixedColorByKey(c.colorKey).key;
+      editCookieColorKey = resolveColorPresetForCookie(c).key;
       document.getElementById("edit-cookie-name").value = c.name || "";
       renderFixed8BlockPickers();
       document.getElementById("edit-cookie-modal").classList.add("open");
@@ -1370,28 +1558,54 @@
       editingCookieId = null;
     }
 
-    function saveCookieMetaEdit() {
+    async function saveCookieMetaEdit() {
       if (!editingCookieId) return;
       const name = document.getElementById("edit-cookie-name").value.trim();
       if (!name) return;
       const preset = getFixedColorByKey(editCookieColorKey);
-      const target = state.cookies.find((c) => c.id === editingCookieId);
-      if (target) {
-        target.name = name;
-        target.colorKey = preset.key;
+      const btn = document.getElementById("save-cookie-meta-btn");
+      btn.disabled = true;
+
+      try {
+        const updatedCookies = state.cookies.map((c) =>
+          c.id === editingCookieId
+            ? { ...c, name, colorKey: preset.key, color: preset.dark }
+            : c
+        );
+        const res = await apiFetch("/api/cookies", {
+          method: "PUT",
+          body: JSON.stringify({ cookies: updatedCookies })
+        });
+        state.cookies = res.cookies || updatedCookies;
+        state.activeCookieId = res.activeCookieId || state.activeCookieId;
+        closeEditCookieModal();
+        applyCookieTheme();
+        renderCookies();
+        renderFavorites();
+        showStatus(`Saved "${name}" -> Icon Slot ${preset.slot} (${preset.label}) (100%).`, 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      } finally {
+        btn.disabled = false;
       }
-      closeEditCookieModal();
-      applyCookieTheme();
-      renderCookies();
-      renderFavorites();
-      showStatus(`Updated "${name}" -> Icon Slot ${preset.slot} (${preset.label}) (100%).`, 100);
     }
 
-    function checkCookieQuota(cookieId) {
+    async function checkCookieQuota(cookieId) {
       quotaLoadingIds.add(cookieId);
       quotaSweepIds.delete(cookieId);
       renderCookies();
-      setTimeout(() => {
+
+      try {
+        const res = await apiFetch("/api/cookies/quota", {
+          method: "POST",
+          body: JSON.stringify({ cookieId })
+        });
+        if (res.quotas && res.quotas[cookieId]) {
+          quotaMap[cookieId] = res.quotas[cookieId];
+        }
+      } catch (err) {
+        showStatus(err.message, 100);
+      } finally {
         quotaLoadingIds.delete(cookieId);
         quotaSweepIds.add(cookieId);
         renderCookies();
@@ -1399,26 +1613,38 @@
           quotaSweepIds.delete(cookieId);
           renderCookies();
         }, 560);
-      }, 850);
+      }
     }
 
-    function checkAllCookieQuotas() {
+    async function checkAllCookieQuotas() {
+      const btn = document.getElementById("check-all-quotas-btn");
+      if (btn) btn.disabled = true;
       state.cookies.forEach((c) => {
         quotaLoadingIds.add(c.id);
         quotaSweepIds.delete(c.id);
       });
       renderCookies();
       showStatus("Checking quota across all vaults...", 60, true);
-      setTimeout(() => {
+
+      try {
+        const res = await apiFetch("/api/cookies/quota", {
+          method: "POST",
+          body: JSON.stringify({})
+        });
+        quotaMap = { ...quotaMap, ...(res.quotas || {}) };
+        showStatus("Quota check complete (100%).", 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      } finally {
+        if (btn) btn.disabled = false;
         quotaLoadingIds.clear();
         state.cookies.forEach((c) => quotaSweepIds.add(c.id));
         renderCookies();
-        showStatus("Quota check complete (100%).", 100);
         setTimeout(() => {
           quotaSweepIds.clear();
           renderCookies();
         }, 560);
-      }, 850);
+      }
     }
 
     function renderQuotaWidget(cookie, uiTone) {
@@ -1438,17 +1664,40 @@
         `;
       }
 
-      const usedPct = q && q.limitMB > 0 ? Math.round((q.usageMB / q.limitMB) * 100) : 0;
-      const leftRatio = q && q.limitMB > 0 ? Math.max(0.08, Math.min(1, q.remainingMB / q.limitMB)) : 1;
+      if (!q) {
+        return `
+          <div class="quota-box" style="--cookie-tone:${escapeAttr(uiTone)}; --quota-target:0;">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--muted);">Tap Quota to inspect FebBox bandwidth</span>
+              <span style="color:var(--muted);">${cookie.uiCookie ? "TOKEN SET" : "NO TOKEN"}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!q.configured || !q.healthy) {
+        return `
+          <div class="quota-box" style="--cookie-tone:var(--danger); --quota-target:0.06;">
+            <div class="quota-meta-row mono">
+              <span style="color:var(--danger-text);">${escapeHtml(q.status || "UNAVAILABLE")}</span>
+              <span style="color:var(--muted);">${q.latencyMs || 0}ms</span>
+            </div>
+            <div class="quota-track"><div class="quota-fill"></div></div>
+          </div>
+        `;
+      }
+
+      const usedPct = q.limitMB > 0 ? Math.round((q.usageMB / q.limitMB) * 100) : 0;
+      const leftRatio = q.limitMB > 0 ? Math.max(0.06, Math.min(1, q.remainingMB / q.limitMB)) : 1;
 
       return `
         <div class="quota-box" style="--cookie-tone:${escapeAttr(uiTone)}; --quota-target:${leftRatio.toFixed(3)};">
           <div class="quota-meta-row mono">
             <span>
-              <strong style="color:${escapeAttr(uiTone)};">${q ? q.remainingGB : 10} GB left</strong>
-              <span style="color:var(--muted);">(${q ? q.usageGB : 0} GB / ${q ? q.limitGB : 10} GB used · ${q ? q.remainingMB : 10240} MB left)</span>
+              <strong style="color:${escapeAttr(uiTone)};">${q.remainingGB} GB left</strong>
+              <span style="color:var(--muted);">(${q.usageGB} GB / ${q.limitGB} GB used · ${q.remainingMB} MB left)</span>
             </span>
-            <span style="color:var(--muted);">FREE · ${usedPct}% used · ${q ? q.latencyMs : 120}ms</span>
+            <span style="color:var(--muted);">${q.isVip ? "VIP" : "FREE"} · ${usedPct}% used · ${q.latencyMs}ms</span>
           </div>
           <div class="quota-track"><div class="quota-fill ${isSweeping ? "is-triggered-sweep" : ""}"></div></div>
         </div>
@@ -1460,7 +1709,7 @@
       if (switcherBox) {
         switcherBox.innerHTML = state.cookies.map((c) => {
           const isActive = c.id === state.activeCookieId;
-          const preset = getFixedColorByKey(c.colorKey);
+          const preset = resolveColorPresetForCookie(c);
           return `
             <button class="chip ${isActive ? "selected" : ""}" onclick="selectCookieVault('${escapeAttr(c.id)}')">
               <span class="color-dot" style="background:${escapeAttr(preset.icon)}; margin-right:6px; vertical-align:middle;"></span>
@@ -1474,8 +1723,8 @@
       if (!box) return;
       box.innerHTML = state.cookies.map((c, idx) => {
         const isActive = c.id === state.activeCookieId;
-        const preset = getFixedColorByKey(c.colorKey);
-        const uiTone = computeThemePairForKey(c.colorKey).accent;
+        const preset = resolveColorPresetForCookie(c);
+        const uiTone = computeThemePairForCookie(c).accent;
         return `
           <div class="cookie-card ${isActive ? "is-active" : ""}">
             <div class="row" style="justify-content:space-between;">
@@ -1491,7 +1740,7 @@
                 ${!isActive ? `<button class="primary" onclick="selectCookieVault('${escapeAttr(c.id)}')">Switch</button>` : ""}
                 <button class="mono" onclick="checkCookieQuota('${escapeAttr(c.id)}')">Quota</button>
                 <button onclick="copyPinnedManifest('${escapeAttr(c.id)}')">Pin URL</button>
-                <button class="danger" onclick="deleteLocalCookieVault(${idx})">Del</button>
+                <button class="danger" onclick="deleteCookieVault(${idx})">Del</button>
               </div>
             </div>
             ${renderQuotaWidget(c, uiTone)}
@@ -1500,57 +1749,99 @@
       }).join("");
     }
 
-    function addLocalCookieVault() {
+    async function addCookieVault() {
       const nameInput = document.getElementById("new-cookie-name");
       const fmtInput = document.getElementById("new-cookie-formatter");
+      const tokenInput = document.getElementById("new-cookie-token");
+      const btn = document.getElementById("save-new-cookie-btn");
+
       const name = nameInput.value.trim();
+      const uiCookie = tokenInput.value.trim();
       if (!name) {
         showStatus("Enter a cookie vault name.", 100);
         return;
       }
+
       const preset = getFixedColorByKey(newCookieColorKey);
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36);
-      state.cookies.push({
-        id: slug,
-        name,
-        colorKey: preset.key,
-        formatter: fmtInput.value || "pawplay",
-        uiCookie: "preview_token",
-        enabled: true
-      });
-      quotaMap[slug] = { configured: true, status: "ACTIVE", isVip: false, limitMB: 10240, usageMB: 0, remainingMB: 10240, limitGB: 10, usageGB: 0, remainingGB: 10, latencyMs: 110 };
-      state.vaultFavorites[slug] = [];
-      nameInput.value = "";
-      document.getElementById("new-cookie-token").value = "";
-      selectCookieVault(slug);
+      const nextCookies = [
+        ...state.cookies,
+        {
+          id: slug,
+          name,
+          colorKey: preset.key,
+          color: preset.dark,
+          formatter: fmtInput.value || "pawplay",
+          uiCookie,
+          enabled: true
+        }
+      ];
+
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/cookies", {
+          method: "PUT",
+          body: JSON.stringify({ cookies: nextCookies })
+        });
+        state.cookies = res.cookies || nextCookies;
+        nameInput.value = "";
+        tokenInput.value = "";
+        await selectCookieVault(slug);
+      } catch (err) {
+        showStatus(err.message, 100);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    function selectCookieVault(cookieId) {
-      state.activeCookieId = cookieId;
-      favScopeId = cookieId;
-      closeEpisodesDrawer();
-      applyCookieTheme();
-      renderCookies();
-      renderCached();
-      renderFavorites();
-      refreshAllPosterLists();
-      const active = getActiveCookie();
-      const preset = getFixedColorByKey(active.colorKey);
-      showStatus(`Active vault: "${active.name}" · Icon Slot ${preset.slot} (${preset.label}) (100%).`, 100);
+    async function selectCookieVault(cookieId) {
+      try {
+        const res = await apiFetch("/api/cookies/active", {
+          method: "POST",
+          body: JSON.stringify({ activeCookieId: cookieId })
+        });
+        state.activeCookieId = res.activeCookieId || cookieId;
+        state.cached = res.cached || [];
+        favScopeId = state.activeCookieId;
+        closeEpisodesDrawer();
+        applyCookieTheme();
+        renderCookies();
+        renderCached();
+        renderFavorites();
+        refreshAllPosterLists();
+        const active = getActiveCookie();
+        const preset = resolveColorPresetForCookie(active);
+        showStatus(`Active vault: "${active.name}" · Icon Slot ${preset.slot} (${preset.label}) (100%).`, 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
-    function deleteLocalCookieVault(idx) {
+    async function deleteCookieVault(idx) {
       if (state.cookies.length <= 1) {
-        showStatus("Keep at least one vault in preview.", 100);
+        showStatus("Keep at least one cookie vault.", 100);
         return;
       }
-      state.cookies.splice(idx, 1);
-      state.activeCookieId = state.cookies[0].id;
-      favScopeId = state.activeCookieId;
-      applyCookieTheme();
-      renderCookies();
-      renderFavorites();
-      refreshAllPosterLists();
+      const nextCookies = state.cookies.filter((_, i) => i !== idx);
+      try {
+        const res = await apiFetch("/api/cookies", {
+          method: "PUT",
+          body: JSON.stringify({ cookies: nextCookies })
+        });
+        state.cookies = res.cookies || nextCookies;
+        state.activeCookieId = res.activeCookieId || state.cookies[0].id;
+        state.vaultFavorites = res.vaultFavorites || state.vaultFavorites;
+        state.cached = res.cached || [];
+        favScopeId = state.activeCookieId;
+        applyCookieTheme();
+        renderCookies();
+        renderCached();
+        renderFavorites();
+        refreshAllPosterLists();
+        showStatus("Cookie vault deleted (100%).", 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
     function getVaultFavList(cookieId) {
@@ -1576,36 +1867,38 @@
 
     function getListBySource(source) {
       if (source === "search") return searchItems;
-      if (source === "tmovie") return SAMPLE_MOVIES;
-      if (source === "tshow") return SAMPLE_SHOWS;
+      if (source === "tmovie") return trendingMovies;
+      if (source === "tshow") return trendingShows;
       if (source === "fav") return filteredFavItems;
       return [];
     }
 
-    function toggleFavoriteFromSource(event, source, idx, scope) {
+    async function toggleFavoriteFromSource(event, source, idx, scope) {
       event?.stopPropagation();
       const item = getListBySource(source)[idx];
       if (!item) return;
+
       const targetCookieId =
         scope === "vault" && source === "fav" && favScopeId !== "__universal__"
           ? favScopeId
           : state.activeCookieId;
 
-      if (scope === "universal") {
-        const list = state.universalFavorites;
-        const found = list.findIndex((f) => String(f.tmdbId) === String(item.tmdbId) && f.mediaType === item.mediaType);
-        if (found >= 0) list.splice(found, 1);
-        else list.unshift({ ...item });
-      } else {
-        if (!Array.isArray(state.vaultFavorites[targetCookieId])) state.vaultFavorites[targetCookieId] = [];
-        const list = state.vaultFavorites[targetCookieId];
-        const found = list.findIndex((f) => String(f.tmdbId) === String(item.tmdbId) && f.mediaType === item.mediaType);
-        if (found >= 0) list.splice(found, 1);
-        else list.unshift({ ...item });
+      try {
+        const res = await apiFetch("/api/favorites/toggle", {
+          method: "POST",
+          body: JSON.stringify({
+            item,
+            scope,
+            cookieId: targetCookieId
+          })
+        });
+        state.vaultFavorites = res.vaultFavorites || state.vaultFavorites;
+        state.universalFavorites = res.universalFavorites || state.universalFavorites;
+        renderFavorites();
+        refreshAllPosterLists();
+      } catch (err) {
+        showStatus(err.message, 100);
       }
-
-      renderFavorites();
-      refreshAllPosterLists();
     }
 
     function selectFavScope(scopeId) {
@@ -1630,13 +1923,13 @@
       applyFavoritesScopedTheme();
 
       const activeGlobalCookie = getActiveCookie();
-      const globalDotColor = computeThemePairForKey(activeGlobalCookie.colorKey).accent;
+      const globalDotColor = computeThemePairForCookie(activeGlobalCookie).accent;
 
       const switcherEl = document.getElementById("fav-vault-switcher");
       if (switcherEl) {
         const vaultChips = state.cookies.map((c) => {
           const isSel = favScopeId === c.id;
-          const preset = getFixedColorByKey(c.colorKey);
+          const preset = resolveColorPresetForCookie(c);
           const count = getVaultFavList(c.id).length;
           return `
             <button class="chip ${isSel ? "selected" : ""}" onclick="selectFavScope('${escapeAttr(c.id)}')">
@@ -1686,20 +1979,74 @@
       renderPosterList("favorites-grid", filteredFavItems, "fav");
     }
 
+    async function loadTrending() {
+      try {
+        const data = await apiFetch("/api/tmdb/trending");
+        trendingMovies = data.movies || [];
+        trendingShows = data.shows || [];
+        refreshAllPosterLists();
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
+    }
+
     function refreshAllPosterLists() {
-      renderPosterList("trending-movies", SAMPLE_MOVIES, "tmovie");
-      renderPosterList("trending-shows", SAMPLE_SHOWS, "tshow");
+      renderPosterList("trending-movies", trendingMovies, "tmovie");
+      renderPosterList("trending-shows", trendingShows, "tshow");
       if (searchItems.length) renderPosterList("search-results", searchItems, "search");
     }
 
-    function handleLocalSearch() {
-      const q = document.getElementById("tmdb-query").value.trim().toLowerCase();
+    function handleSearchInput() {
+      clearTimeout(searchDebounceTimer);
+      const q = document.getElementById("tmdb-query").value.trim();
+      if (!q) {
+        document.getElementById("suggestions-box").classList.remove("open");
+        return;
+      }
+      searchDebounceTimer = setTimeout(async () => {
+        try {
+          const data = await apiFetch(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+          const hits = (data.results || []).slice(0, 6);
+          const box = document.getElementById("suggestions-box");
+          if (!hits.length) {
+            box.classList.remove("open");
+            return;
+          }
+          box.innerHTML = hits.map((h) => `
+            <button type="button" class="suggestion-item" onclick="pickSuggestion('${escapeAttr(h.title)}')">
+              <span><strong>${escapeHtml(h.title)}</strong> <span style="color:var(--muted);">(${escapeHtml(h.year || "—")})</span></span>
+              <span class="pill mono">${h.mediaType === "series" ? "TV" : "MOVIE"}</span>
+            </button>
+          `).join("");
+          box.classList.add("open");
+        } catch {
+          // Ignore transient typing search error
+        }
+      }, 260);
+    }
+
+    function pickSuggestion(title) {
+      document.getElementById("tmdb-query").value = title;
+      document.getElementById("suggestions-box").classList.remove("open");
+      runFullSearch();
+    }
+
+    async function runFullSearch() {
+      const q = document.getElementById("tmdb-query").value.trim();
+      document.getElementById("suggestions-box").classList.remove("open");
       if (!q) {
         clearSearchAll(false);
         return;
       }
-      searchItems = [...SAMPLE_MOVIES, ...SAMPLE_SHOWS].filter((x) => x.title.toLowerCase().includes(q));
-      renderPosterList("search-results", searchItems, "search");
+      try {
+        showStatus(`Searching TMDB for "${q}"...`, 50, true);
+        const data = await apiFetch(`/api/tmdb/search?q=${encodeURIComponent(q)}`);
+        searchItems = data.results || [];
+        renderPosterList("search-results", searchItems, "search");
+        showStatus(`Found ${searchItems.length} result(s) (100%).`, 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
     function clearSearchAll(clearInput = true) {
@@ -1719,6 +2066,9 @@
         const starFav = isVaultFavorited(item.tmdbId, item.mediaType, vaultContextId);
         const univFav = isUniversalFavorited(item.tmdbId, item.mediaType);
         const cacheInfo = getActiveCacheSummary(item.tmdbId, item.mediaType);
+        const posterHtml = item.poster
+          ? `<img class="poster-img" src="${escapeAttr(item.poster)}" alt="${escapeAttr(item.title)}" loading="lazy" />`
+          : `<div class="poster-placeholder mono">NO POSTER</div>`;
 
         return `
           <div class="poster-card" id="card-${source}-${idx}">
@@ -1726,18 +2076,19 @@
               <button class="fav-heart-btn ${univFav ? "is-univ" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx}, 'universal')">${univFav ? "♥" : "♡"}</button>
               <button class="fav-star-btn ${starFav ? "is-fav" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx}, 'vault')">${starFav ? "★" : "☆"}</button>
               ${cacheInfo ? `<div class="cached-badge-overlay mono">${item.mediaType === "series" ? `${cacheInfo.count} EP` : "CACHED"} · ${cacheInfo.minsLeft}m</div>` : ""}
-              <div class="poster-placeholder mono">POSTER</div>
+              ${posterHtml}
             </div>
             <div class="poster-body">
               <div class="poster-meta">
                 <span class="pill mono">${item.mediaType === "series" ? "TV" : "MOVIE"}</span>
-                <span class="mono" style="color:var(--muted);">${item.year || "—"}</span>
-                ${item.rating ? `<span class="mono" style="color:var(--accent);">★ ${item.rating}</span>` : ""}
+                <span class="mono" style="color:var(--muted);">${escapeHtml(item.year || "—")}</span>
+                ${item.rating ? `<span class="mono" style="color:var(--accent);">★ ${escapeHtml(item.rating)}</span>` : ""}
               </div>
               <div class="poster-title">${escapeHtml(item.title)}</div>
               <div class="poster-actions">
                 ${item.mediaType === "movie"
-                  ? `<button class="primary" onclick="promptTimerForMovie('${source}', ${idx})">${cacheInfo ? "Re-Cache Movie" : "Cache Movie"}</button>`
+                  ? `<button class="primary" onclick="promptTimerForMovie('${source}', ${idx}, true)">${cacheInfo ? "Re-Cache Movie" : "Cache Movie"}</button>
+                     <button onclick="promptTimerForMovie('${source}', ${idx}, false)">Pick Stream</button>`
                   : `<button class="primary" onclick="openEpisodesDrawer('${source}', ${idx})">Seasons &amp; Episodes</button>`
                 }
               </div>
@@ -1747,17 +2098,26 @@
       }).join("");
     }
 
-    function promptTimerForMovie(source, idx) {
+    async function resolveExternalImdbId(mediaType, tmdbId) {
+      try {
+        const res = await apiFetch(`/api/tmdb/external?type=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}`);
+        return res.imdbId || `tmdb:${tmdbId}`;
+      } catch {
+        return `tmdb:${tmdbId}`;
+      }
+    }
+
+    function promptTimerForMovie(source, idx, autoPick = true) {
       const item = getListBySource(source)[idx];
       if (!item) return;
-      pendingCacheAction = { kind: "movie", item };
-      document.getElementById("timer-modal-title").textContent = `Cache Duration: ${item.title}`;
+      pendingCacheAction = { kind: "movie", item, autoPick };
+      document.getElementById("timer-modal-title").textContent = `${autoPick ? "Cache" : "Pick Stream"}: ${item.title}`;
       document.getElementById("timer-modal").classList.add("open");
     }
 
     function promptTimerForEpisodes() {
       if (!activeShow || selectedEpisodes.size === 0) return;
-      pendingCacheAction = { kind: "episodes", season: activeSeason, episodes: [...selectedEpisodes] };
+      pendingCacheAction = { kind: "episodes", season: activeSeason, episodes: [...selectedEpisodes].sort((a, b) => a - b) };
       document.getElementById("timer-modal-title").textContent = `Cache Duration (${selectedEpisodes.size} ep)`;
       document.getElementById("timer-modal").classList.add("open");
     }
@@ -1785,77 +2145,180 @@
       pendingCacheAction = null;
     }
 
-    function confirmTimerChoice(ttlMinutes) {
+    async function confirmTimerChoice(ttlMinutes) {
       const action = pendingCacheAction;
       closeTimerModal();
       if (!action) return;
 
       if (action.kind === "next_single") {
-        state.cached.unshift({
-          key: `preview-${Date.now()}`,
-          cookieId: state.activeCookieId,
-          cookieName: getActiveCookie().name,
-          type: "series",
-          streamId: action.streamId,
-          label: action.label,
-          tmdbId: action.tmdbId,
-          season: action.season,
-          episode: action.episode,
-          expiresAt: Date.now() + ttlMinutes * 60000,
-          links: [{ quality: "720P", size: "345 MB" }]
-        });
-        renderCached();
-        refreshAllPosterLists();
-        showStatus(`Preview cached ${action.label} for ${ttlMinutes}m (100%).`, 100);
+        try {
+          showStatus(`Caching ${action.label} (${ttlMinutes}m)...`, 45, true);
+          const res = await apiFetch("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify({
+              cookieId: state.activeCookieId,
+              type: "series",
+              streamId: action.streamId,
+              label: action.label,
+              tmdbId: action.tmdbId,
+              season: action.season,
+              episode: action.episode,
+              ttlMinutes,
+              autoPick: true
+            })
+          });
+          await loadState();
+          showStatus(res.saved ? `Cached ${action.label} (${res.count} link(s)) (100%).` : `No streams found for ${action.label}.`, 100);
+        } catch (err) {
+          showStatus(err.message, 100);
+        }
         return;
       }
 
       if (action.kind === "movie") {
-        state.cached.unshift({
-          key: `preview-${Date.now()}`,
-          cookieId: state.activeCookieId,
-          cookieName: getActiveCookie().name,
-          type: "movie",
-          streamId: action.item.tmdbId,
-          label: `${action.item.title} (${action.item.year})`,
-          tmdbId: action.item.tmdbId,
-          expiresAt: Date.now() + ttlMinutes * 60000,
-          links: [{ quality: "1080P", size: "1.8 GB" }]
-        });
-        renderCached();
-        refreshAllPosterLists();
-        showStatus(`Preview cached "${action.item.title}" for ${ttlMinutes}m (100%).`, 100);
-      } else if (action.kind === "episodes" && activeShow) {
-        action.episodes.forEach((ep) => {
-          state.cached.unshift({
-            key: `preview-${Date.now()}-${ep}`,
+        const item = action.item;
+        try {
+          showStatus(`Resolving & fetching streams for "${item.title}"...`, 35, true);
+          const imdbId = await resolveExternalImdbId("movie", item.tmdbId);
+          const payload = {
             cookieId: state.activeCookieId,
-            cookieName: getActiveCookie().name,
-            type: "series",
-            streamId: `${activeShow.tmdbId}:${action.season}:${ep}`,
-            label: `${activeShow.title} S${String(action.season).padStart(2, "0")}E${String(ep).padStart(2, "0")}`,
-            tmdbId: activeShow.tmdbId,
-            season: action.season,
-            episode: ep,
-            expiresAt: Date.now() + ttlMinutes * 60000,
-            links: [{ quality: "720P", size: "350 MB" }]
+            type: "movie",
+            streamId: imdbId,
+            label: item.year ? `${item.title} (${item.year})` : item.title,
+            tmdbId: item.tmdbId,
+            ttlMinutes,
+            autoPick: action.autoPick
+          };
+          const res = await apiFetch("/api/cache/fetch", {
+            method: "POST",
+            body: JSON.stringify(payload)
           });
-        });
-        renderCached();
-        loadSeasonEpisodes();
-        showStatus(`Preview queued ${action.episodes.length} episode(s) for ${ttlMinutes}m (100%).`, 100);
+
+          if (!action.autoPick) {
+            stopQueueOrDismiss();
+            openCustomStreamModal(payload, res.candidates || []);
+            return;
+          }
+
+          await loadState();
+          showStatus(res.saved ? `Cached "${item.title}" (${res.count} link(s)) (100%).` : `No matching streams found for "${item.title}".`, 100);
+        } catch (err) {
+          showStatus(err.message, 100);
+        }
+        return;
+      }
+
+      if (action.kind === "episodes" && activeShow) {
+        const show = { ...activeShow };
+        const eps = action.episodes;
+        const season = action.season;
+        queueRunning = true;
+        stopQueueFlag = false;
+
+        try {
+          const baseImdb = await resolveExternalImdbId("series", show.tmdbId);
+          let savedCount = 0;
+
+          for (let i = 0; i < eps.length; i++) {
+            if (stopQueueFlag) break;
+            const ep = eps[i];
+            const tag = `S${String(season).padStart(2, "0")}E${String(ep).padStart(2, "0")}`;
+            const pct = Math.round(((i + 0.5) / eps.length) * 100);
+            showStatus(`Caching ${show.title} ${tag} (${i + 1}/${eps.length})...`, pct, true);
+
+            const res = await apiFetch("/api/cache/fetch", {
+              method: "POST",
+              body: JSON.stringify({
+                cookieId: state.activeCookieId,
+                type: "series",
+                streamId: `${baseImdb}:${season}:${ep}`,
+                label: `${show.title} ${tag}`,
+                tmdbId: show.tmdbId,
+                season,
+                episode: ep,
+                ttlMinutes,
+                autoPick: true
+              })
+            });
+            if (res.saved) savedCount++;
+          }
+
+          await loadState();
+          showStatus(
+            stopQueueFlag
+              ? `Stopped queue. Cached ${savedCount}/${eps.length} episode(s).`
+              : `Finished! Cached ${savedCount}/${eps.length} episode(s) (100%).`,
+            100
+          );
+        } catch (err) {
+          showStatus(err.message, 100);
+        } finally {
+          queueRunning = false;
+          stopQueueFlag = false;
+        }
       }
     }
 
-    function openEpisodesDrawer(source, idx) {
+    function openCustomStreamModal(basePayload, candidates) {
+      customModalPayload = basePayload;
+      document.getElementById("custom-modal-title").textContent = `Pick Streams: ${basePayload.label}`;
+      const listEl = document.getElementById("custom-stream-list");
+      if (!candidates.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);">No candidate streams returned from ShowBox.</div>`;
+      } else {
+        listEl.innerHTML = candidates.map((c, i) => `
+          <label class="stream-option" style="flex-direction:row; color:var(--text); cursor:pointer;">
+            <span style="flex:1; min-width:0;">
+              <strong>${escapeHtml(c.quality)}</strong> · <span class="mono">${escapeHtml(c.size)}</span>
+              <div style="font-size:0.74rem; color:var(--muted); word-break:break-word;">${escapeHtml(c.title)}</div>
+            </span>
+            <input type="checkbox" class="custom-stream-chk" value="${escapeAttr(c.url)}" ${i === 0 ? "checked" : ""} />
+          </label>
+        `).join("");
+      }
+      document.getElementById("custom-modal").classList.add("open");
+    }
+
+    function closeCustomModal() {
+      document.getElementById("custom-modal").classList.remove("open");
+      customModalPayload = null;
+    }
+
+    async function saveCustomSelectedStreams() {
+      if (!customModalPayload) return;
+      const selectedUrls = [...document.querySelectorAll(".custom-stream-chk:checked")].map((el) => el.value);
+      if (!selectedUrls.length) {
+        showStatus("Select at least one stream.", 100);
+        return;
+      }
+      const payload = { ...customModalPayload, selectedUrls };
+      closeCustomModal();
+
+      try {
+        showStatus(`Saving ${selectedUrls.length} selected stream(s)...`, 60, true);
+        const res = await apiFetch("/api/cache/save", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        await loadState();
+        showStatus(res.saved ? `Saved ${res.count} stream(s) to vault (100%).` : "Failed to save streams.", 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
+    }
+
+    async function openEpisodesDrawer(source, idx) {
       const item = getListBySource(source)[idx];
       if (!item) return;
+
       document.querySelectorAll(".poster-card").forEach((c) => c.classList.remove("active-card"));
       const cardEl = document.getElementById(`card-${source}-${idx}`);
       cardEl?.classList.add("active-card");
+
       activeShow = { ...item };
       selectedEpisodes.clear();
       updateSelectedCount();
+
       const drawer = document.getElementById("episodes-drawer");
       if (source === "search") {
         document.getElementById("search-results").insertAdjacentElement("afterend", drawer);
@@ -1864,47 +2327,68 @@
       } else {
         cardEl?.closest(".panel")?.insertAdjacentElement("afterend", drawer);
       }
+
       drawer.classList.add("open");
       document.getElementById("drawer-show-title").textContent = `${item.title} (${item.year || "TV"})`;
-      activeSeason = 1;
-      document.getElementById("season-row").innerHTML = [1, 2, 3].map((n) => `
-        <button class="season-tile mono ${n === activeSeason ? "active" : ""}" data-season="${n}" onclick="selectSeasonTab(${n})">
-          <div class="ep-still-empty">S${n}</div>
-          <div>S0${n}</div>
-        </button>
-      `).join("");
-      loadSeasonEpisodes();
+      document.getElementById("season-row").innerHTML = `<div class="mono" style="color:var(--muted);">Loading seasons...</div>`;
+      document.getElementById("episode-grid").innerHTML = "";
       drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      try {
+        const details = await apiFetch(`/api/tmdb/tv/${encodeURIComponent(item.tmdbId)}`);
+        const seasons = (details.seasons || []).filter((s) => Number(s.seasonNumber) >= 1);
+        activeSeason = seasons[0]?.seasonNumber || 1;
+        document.getElementById("season-row").innerHTML = seasons.map((s) => `
+          <button class="season-tile mono ${Number(s.seasonNumber) === activeSeason ? "active" : ""}" data-season="${s.seasonNumber}" onclick="selectSeasonTab(${s.seasonNumber})">
+            ${s.poster ? `<img src="${escapeAttr(s.poster)}" alt="S${s.seasonNumber}" loading="lazy" />` : `<div class="ep-still-empty">S${s.seasonNumber}</div>`}
+            <div>S${String(s.seasonNumber).padStart(2, "0")}</div>
+          </button>
+        `).join("");
+        await loadSeasonEpisodes();
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
     function closeEpisodesDrawer() {
       document.getElementById("episodes-drawer").classList.remove("open");
       document.querySelectorAll(".poster-card").forEach((c) => c.classList.remove("active-card"));
       activeShow = null;
+      currentSeasonEpisodes = [];
       selectedEpisodes.clear();
       updateSelectedCount();
     }
 
-    function selectSeasonTab(seasonNum) {
+    async function selectSeasonTab(seasonNum) {
       activeSeason = seasonNum;
       selectedEpisodes.clear();
       updateSelectedCount();
       document.querySelectorAll(".season-tile").forEach((el) => el.classList.toggle("active", Number(el.dataset.season) === activeSeason));
-      loadSeasonEpisodes();
+      await loadSeasonEpisodes();
     }
 
-    function loadSeasonEpisodes() {
+    async function loadSeasonEpisodes() {
+      if (!activeShow) return;
       const grid = document.getElementById("episode-grid");
-      grid.innerHTML = Array.from({ length: 6 }, (_, i) => i + 1).map((epNum) => {
-        const isSel = selectedEpisodes.has(epNum);
-        return `
-          <button id="ep-cell-${epNum}" data-ep="${epNum}" class="ep-card ${isSel ? "selected" : ""}" onclick="toggleEpisode(${epNum})">
-            <div class="ep-still-empty mono">E${String(epNum).padStart(2, "0")}</div>
-            <div class="mono" style="font-size:0.75rem; font-weight:700;">E${String(epNum).padStart(2, "0")}</div>
-            <div style="font-size:0.73rem; line-height:1.2;">Preview Episode ${epNum}</div>
-          </button>
-        `;
-      }).join("");
+      grid.innerHTML = `<div class="mono" style="color:var(--muted);">Loading episodes...</div>`;
+
+      try {
+        const data = await apiFetch(`/api/tmdb/tv/${encodeURIComponent(activeShow.tmdbId)}/season/${encodeURIComponent(activeSeason)}`);
+        currentSeasonEpisodes = data.episodes || [];
+        grid.innerHTML = currentSeasonEpisodes.map((ep) => {
+          const epNum = Number(ep.episodeNumber);
+          const isSel = selectedEpisodes.has(epNum);
+          return `
+            <button id="ep-cell-${epNum}" data-ep="${epNum}" class="ep-card ${isSel ? "selected" : ""}" onclick="toggleEpisode(${epNum})">
+              ${ep.still ? `<img src="${escapeAttr(ep.still)}" alt="E${epNum}" loading="lazy" />` : `<div class="ep-still-empty mono">E${String(epNum).padStart(2, "0")}</div>`}
+              <div class="mono" style="font-size:0.75rem; font-weight:700;">E${String(epNum).padStart(2, "0")}</div>
+              <div style="font-size:0.73rem; line-height:1.2;">${escapeHtml(ep.name || `Episode ${epNum}`)}</div>
+            </button>
+          `;
+        }).join("");
+      } catch (err) {
+        grid.innerHTML = `<div style="color:var(--danger-text);">${escapeHtml(err.message)}</div>`;
+      }
     }
 
     function toggleEpisode(epNum) {
@@ -1915,7 +2399,7 @@
     }
 
     function selectAllEpisodes() {
-      [1, 2, 3, 4, 5, 6].forEach((n) => selectedEpisodes.add(n));
+      currentSeasonEpisodes.forEach((ep) => selectedEpisodes.add(Number(ep.episodeNumber)));
       refreshEpisodeHighlights();
     }
 
@@ -1928,7 +2412,10 @@
       const start = Number(document.getElementById("range-start").value);
       const end = Number(document.getElementById("range-end").value);
       if (!start || !end || end < start) return;
-      for (let n = start; n <= Math.min(6, end); n++) selectedEpisodes.add(n);
+      currentSeasonEpisodes.forEach((ep) => {
+        const n = Number(ep.episodeNumber);
+        if (n >= start && n <= end) selectedEpisodes.add(n);
+      });
       refreshEpisodeHighlights();
     }
 
@@ -1943,21 +2430,29 @@
       document.getElementById("selected-ep-count").textContent = selectedEpisodes.size;
     }
 
-    function extendLocalCache(key, addMinutes, label) {
-      const entry = state.cached.find((c) => c.key === key);
-      if (!entry) return;
-      const base = Math.max(Date.now(), Number(entry.expiresAt || Date.now()));
-      entry.expiresAt = base + addMinutes * 60000;
-      renderCached();
-      refreshAllPosterLists();
-      showStatus(`Extended "${entry.label}" by +${label} (100%).`, 100);
+    async function extendCacheItem(key, addMinutes, label) {
+      try {
+        await apiFetch("/api/cache/extend", {
+          method: "POST",
+          body: JSON.stringify({ key, addMinutes })
+        });
+        await loadState();
+        showStatus(`Extended timer by +${label} (100%).`, 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
-    function deleteLocalCache(key) {
-      state.cached = state.cached.filter((c) => c.key !== key);
-      renderCached();
-      refreshAllPosterLists();
-      showStatus("Removed cached item (100%).", 100);
+    async function deleteCacheItem(key) {
+      try {
+        await apiFetch(`/api/cache/item?key=${encodeURIComponent(key)}`, {
+          method: "DELETE"
+        });
+        await loadState();
+        showStatus("Removed cached item (100%).", 100);
+      } catch (err) {
+        showStatus(err.message, 100);
+      }
     }
 
     function formatRemaining(expiresAt) {
@@ -2002,7 +2497,7 @@
       const box = document.getElementById("cached-list");
       if (!box) return;
       if (!list.length) {
-        box.innerHTML = `<div style="color:var(--muted);">No cached preview entries right now.</div>`;
+        box.innerHTML = `<div style="color:var(--muted);">No active cached links in this vault right now.</div>`;
         return;
       }
 
@@ -2028,11 +2523,11 @@
               ${(item.links || []).map((l) => `<span class="pill mono" style="margin-right:4px;">${escapeHtml(l.quality)} · ${escapeHtml(l.size)}</span>`).join("")}
             </div>
             <div class="row" style="margin-top:10px;">
-              <button onclick="extendLocalCache('${escapeAttr(item.key)}', 20, '20m')">+20m</button>
-              <button onclick="extendLocalCache('${escapeAttr(item.key)}', 60, '1h')">+1h</button>
-              <button onclick="extendLocalCache('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
-              <button onclick="extendLocalCache('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
-              <button onclick="extendLocalCache('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
+              <button onclick="extendCacheItem('${escapeAttr(item.key)}', 20, '20m')">+20m</button>
+              <button onclick="extendCacheItem('${escapeAttr(item.key)}', 60, '1h')">+1h</button>
+              <button onclick="extendCacheItem('${escapeAttr(item.key)}', 360, '6h')">+6h</button>
+              <button onclick="extendCacheItem('${escapeAttr(item.key)}', 1440, '24h')">+24h</button>
+              <button onclick="extendCacheItem('${escapeAttr(item.key)}', 4320, '3d')">+3d</button>
             </div>
             <div class="row" style="margin-top:8px;">
               ${nextInfo
@@ -2042,11 +2537,33 @@
                   )
                 : ""
               }
-              <button class="danger" onclick="deleteLocalCache('${escapeAttr(item.key)}')">Remove</button>
+              <button class="danger" onclick="deleteCacheItem('${escapeAttr(item.key)}')">Remove</button>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function pollRemoteTriggerStatus() {
+      try {
+        const res = await apiFetch("/api/remote-status");
+        const st = res.status;
+        if (!st || !st.jobId) return;
+        if (st.active) {
+          showStatus(`Remote Stremio caching ${st.tag} into ${st.cookieName}...`, 65, true);
+        } else if (st.done && lastHandledRemoteJobId !== st.jobId) {
+          lastHandledRemoteJobId = st.jobId;
+          await loadState();
+          showStatus(
+            st.saved
+              ? `Remote cached ${st.tag} into ${st.cookieName} (${st.count} link(s)) (100%).`
+              : `Remote cache failed for ${st.tag}.`,
+            100
+          );
+        }
+      } catch {
+        // Ignore background poll errors when locked or offline
+      }
     }
 
     function escapeHtml(str) {
@@ -2065,12 +2582,20 @@
       });
     }, 1000);
 
-    initSurfaceTheme();
-    renderFixed8BlockPickers();
-    renderCookies();
-    renderCached();
-    renderFavorites();
-    refreshAllPosterLists();
+    setInterval(pollRemoteTriggerStatus, 5000);
+
+    async function bootstrapApp() {
+      initSurfaceTheme();
+      renderFixed8BlockPickers();
+      try {
+        await loadState();
+        await loadTrending();
+      } catch {
+        // Handled by unlock modal if locked
+      }
+    }
+
+    bootstrapApp();
   </script>
 </body>
 </html>
