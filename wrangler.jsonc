@@ -1,6 +1,6 @@
 {
   "name": "saveforlater",
-  "main": "src/index.js",
+  "ui-test": "src/index.js",
   "compatibility_date": "2025-05-01",
   "assets": {
     "directory": "./public",
@@ -16,7 +16,7 @@
     "kv_namespaces": [
       {
         "binding": "SFL_CACHE",
-        "id": "<YOUR_PREVIEW_KV_NAMESPACE_ID>"
+        "id": "69f91a06bc89496ab3f00e6e1353f8e4"
       }
     ]
   }
