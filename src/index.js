@@ -387,6 +387,10 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    if ((path === "/apk" || path === "/apk/") && env.ASSETS) {
+      return env.ASSETS.fetch(new Request(new URL("/apk.html", request.url), request));
+    }
+
     const kv = env.SFL_CACHE;
 
     const pinnedManifestMatch = path.match(/^\/c\/([^/]+)\/manifest\.json$/);
