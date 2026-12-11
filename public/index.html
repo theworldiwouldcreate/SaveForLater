@@ -18,6 +18,8 @@
       --muted: #9898a8;
       --accent: #cfa655;
       --accent-ink: #121215;
+      --global-accent: #cfa655;
+      --global-accent-ink: #121215;
       --ok-bg: #152b22;
       --ok-bright: #4e9a8b;
       --ok-text: #c4e4d8;
@@ -276,6 +278,11 @@
       box-shadow: inset 0 1px 0 var(--bevel-top), 0 5px 0 var(--shadow-hard);
     }
 
+    /* Scoped accent border for Favorites panel so local vault switch colors only Favorites */
+    #view-favorites .fav-scoped-panel {
+      border: 2px solid var(--accent);
+    }
+
     .vault-footer-bar {
       display: flex;
       gap: 8px;
@@ -518,6 +525,28 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    /* Opposite top corners: Universal Heart on top-left, Vault Star on top-right */
+    .fav-heart-btn {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 4px 7px;
+      font-size: 0.85rem;
+      line-height: 1;
+      background: rgba(15, 15, 20, 0.84);
+      color: #ededf2;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+      z-index: 2;
+    }
+
+    .fav-heart-btn.is-univ {
+      background: var(--global-accent);
+      color: var(--global-accent-ink);
+      border-color: var(--global-accent);
+      font-weight: 800;
     }
 
     .fav-star-btn {
@@ -827,7 +856,7 @@
     </button>
     <div class="header-actions">
       <button id="theme-toggle-btn" class="mono" onclick="toggleSurfaceTheme()" title="Switch Light / Dark Theme">Light</button>
-      <button id="fav-nav-btn" class="mono" onclick="switchView('favorites')" title="Open Global Favorites">⭐ <span id="fav-count">0</span></button>
+      <button id="fav-nav-btn" class="mono" onclick="openFavoritesView()" title="Open Favorites">⭐ <span id="fav-count">0</span></button>
     </div>
   </header>
 
@@ -935,13 +964,16 @@
       </div>
     </section>
 
-    <!-- VIEW 3: GLOBAL FAVORITES -->
+    <!-- VIEW 3: FAVORITES (Local Vault Switcher + ♥ Universal) -->
     <section id="view-favorites" class="view">
-      <div class="panel">
+      <div class="panel fav-scoped-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-          <div class="panel-title" style="margin:0;">⭐ Global Favorites (Works Across All Vaults)</div>
-          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Active vault: <strong id="fav-cookie-label">world</strong></span>
+          <div class="panel-title" style="margin:0;" id="fav-view-heading">⭐ Vault Favorites</div>
+          <span class="mono" style="font-size:0.74rem; color:var(--muted);">Caching to: <strong id="fav-cookie-label">world</strong></span>
         </div>
+
+        <!-- Local Vault Switcher + Universal Heart (Does NOT change global active vault) -->
+        <div id="fav-vault-switcher" class="chip-group" style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);"></div>
 
         <div class="row" style="margin-bottom:10px;">
           <div class="chip-group">
@@ -1053,7 +1085,8 @@
     let state = {
       cookies: [],
       activeCookieId: "world",
-      favorites: [],
+      vaultFavorites: {},
+      universalFavorites: [],
       settings: { prefer1080pSeries: false, allowCompactOrgShort: true },
       cached: []
     };
@@ -1062,6 +1095,7 @@
     let trendingData = { movies: [], shows: [] };
     let searchItems = [];
     let filteredFavItems = [];
+    let favScopeId = "world"; // local vault ID or "__universal__" inside Favorites view
     let favFilterType = "all";
     let activeShow = null;
     let activeSeason = 1;
@@ -1143,6 +1177,7 @@
       if (btn) btn.textContent = isLight ? "Dark" : "Light";
       applyCookieTheme();
       renderCookies();
+      renderFavorites();
     }
 
     function toggleSurfaceTheme() {
@@ -1176,27 +1211,52 @@
       return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
     }
 
+    function computeThemePair(rawHex) {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      const softened = softenAccentColor(rawHex || "#cfa655", isLight);
+      const clean = softened.replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16) || 207;
+      const g = parseInt(clean.slice(2, 4), 16) || 166;
+      const b = parseInt(clean.slice(4, 6), 16) || 85;
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return {
+        accent: softened,
+        ink: lum > 0.55 ? "#121215" : "#f7f7fa",
+      };
+    }
+
     function getActiveCookie() {
       return state.cookies.find((c) => c.id === state.activeCookieId) || state.cookies[0] || { id: "world", name: "world", color: "#cfa655", formatter: "pawplay" };
     }
 
     function applyCookieTheme() {
       const c = getActiveCookie();
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const softened = softenAccentColor(c.color || "#cfa655", isLight);
-      document.documentElement.style.setProperty("--accent", softened);
-
-      const clean = softened.replace("#", "");
-      const r = parseInt(clean.slice(0, 2), 16) || 207;
-      const g = parseInt(clean.slice(2, 4), 16) || 166;
-      const b = parseInt(clean.slice(4, 6), 16) || 85;
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      document.documentElement.style.setProperty("--accent-ink", lum > 0.55 ? "#121215" : "#f7f7fa");
+      const pair = computeThemePair(c.color || "#cfa655");
+      document.documentElement.style.setProperty("--accent", pair.accent);
+      document.documentElement.style.setProperty("--accent-ink", pair.ink);
+      document.documentElement.style.setProperty("--global-accent", pair.accent);
+      document.documentElement.style.setProperty("--global-accent-ink", pair.ink);
 
       document.getElementById("active-cookie-pill").textContent = c.name;
       document.getElementById("search-cookie-label").textContent = c.name;
       document.getElementById("cache-cookie-label").textContent = c.name;
       document.getElementById("fav-cookie-label").textContent = c.name;
+      applyFavoritesScopedTheme();
+    }
+
+    // Scoped color for #view-favorites ONLY:
+    // - If a specific vault is selected in Favorites, uses that vault's color.
+    // - If "__universal__" is selected in Favorites, inherits the active global vault's color.
+    function applyFavoritesScopedTheme() {
+      const favView = document.getElementById("view-favorites");
+      if (!favView) return;
+      const targetVault =
+        favScopeId === "__universal__"
+          ? getActiveCookie()
+          : state.cookies.find((c) => c.id === favScopeId) || getActiveCookie();
+      const pair = computeThemePair(targetVault.color || "#cfa655");
+      favView.style.setProperty("--accent", pair.accent);
+      favView.style.setProperty("--accent-ink", pair.ink);
     }
 
     function showStatus(msg, pct = null, allowStop = false, persistent = false, remoteAnim = false) {
@@ -1218,6 +1278,12 @@
           banner.classList.remove("open");
         }, 4000);
       }
+    }
+
+    function openFavoritesView() {
+      // Always default to whichever vault is currently active globally
+      favScopeId = state.activeCookieId;
+      switchView("favorites");
     }
 
     function switchView(name) {
@@ -1273,10 +1339,17 @@
       state = {
         cookies: Array.isArray(data.cookies) ? data.cookies : [],
         activeCookieId: data.activeCookieId || "world",
-        favorites: Array.isArray(data.favorites) ? data.favorites : [],
+        vaultFavorites: data.vaultFavorites && typeof data.vaultFavorites === "object" ? data.vaultFavorites : {},
+        universalFavorites: Array.isArray(data.universalFavorites) ? data.universalFavorites : [],
         settings: { prefer1080pSeries: false, allowCompactOrgShort: true, ...(data.settings || {}) },
         cached: Array.isArray(data.cached) ? data.cached : [],
       };
+      if (
+        favScopeId !== "__universal__" &&
+        !state.cookies.some((c) => c.id === favScopeId)
+      ) {
+        favScopeId = state.activeCookieId;
+      }
       applyCookieTheme();
       renderCookies();
       renderPrefs();
@@ -1334,6 +1407,7 @@
           closeEditCookieModal();
           applyCookieTheme();
           renderCookies();
+          renderFavorites();
           showStatus(`Updated vault "${name}" (100%).`, 100, false, false);
         }
       } finally {
@@ -1550,6 +1624,7 @@
       if (res.locked) return;
       state.activeCookieId = res.activeCookieId || cookieId;
       state.cached = res.cached || [];
+      favScopeId = state.activeCookieId;
       clearSearchAll(true);
       applyCookieTheme();
       renderCookies();
@@ -1571,13 +1646,26 @@
       if (res.locked) return;
       state.cookies = res.cookies || nextCookies;
       state.activeCookieId = res.activeCookieId || state.cookies[0].id;
+      favScopeId = state.activeCookieId;
       clearSearchAll(true);
       await loadState();
       showStatus("Removed cookie vault (100%).", 100, false, false);
     }
 
-    function isFavorited(tmdbId, mediaType) {
-      return (state.favorites || []).some(
+    // --- Per-Vault Star & Universal Heart Favorites ---
+    function getVaultFavList(cookieId) {
+      const list = state.vaultFavorites?.[cookieId];
+      return Array.isArray(list) ? list : [];
+    }
+
+    function isVaultFavorited(tmdbId, mediaType, cookieId = state.activeCookieId) {
+      return getVaultFavList(cookieId).some(
+        (f) => String(f.tmdbId) === String(tmdbId) && f.mediaType === mediaType
+      );
+    }
+
+    function isUniversalFavorited(tmdbId, mediaType) {
+      return (state.universalFavorites || []).some(
         (f) => String(f.tmdbId) === String(tmdbId) && f.mediaType === mediaType
       );
     }
@@ -1592,39 +1680,61 @@
       return { count: hits.length, minsLeft };
     }
 
-    async function toggleFavoriteFromSource(event, source, idx) {
+    async function toggleFavoriteFromSource(event, source, idx, scope) {
       event?.stopPropagation();
       const item = getListBySource(source)[idx];
       if (!item) return;
-      await toggleFavoriteItem(item);
+      const targetCookieId =
+        scope === "vault" && source === "fav" && favScopeId !== "__universal__"
+          ? favScopeId
+          : state.activeCookieId;
+      await toggleFavoriteItem(item, scope, targetCookieId);
     }
 
-    async function toggleFavoriteFromCached(tmdbId, mediaType, title) {
-      await toggleFavoriteItem({
-        tmdbId: String(tmdbId),
-        mediaType,
-        title: title.replace(/\s*\(\d{4}\)$/, "").replace(/\s+S\d{2}E\d{2}$/, ""),
-        year: "",
-        poster: "",
-        rating: "",
-      });
+    async function toggleFavoriteFromCached(tmdbId, mediaType, title, scope) {
+      await toggleFavoriteItem(
+        {
+          tmdbId: String(tmdbId),
+          mediaType,
+          title: title.replace(/\s*\(\d{4}\)$/, "").replace(/\s+S\d{2}E\d{2}$/, ""),
+          year: "",
+          poster: "",
+          rating: "",
+        },
+        scope,
+        state.activeCookieId
+      );
     }
 
-    async function toggleFavoriteItem(item) {
+    async function toggleFavoriteItem(item, scope = "vault", cookieId = state.activeCookieId) {
       const res = await api("/api/favorites/toggle", {
         method: "POST",
-        body: JSON.stringify({ item }),
+        body: JSON.stringify({ item, scope, cookieId }),
       });
       if (res.locked || !res.ok) return;
-      state.favorites = res.favorites || [];
+      state.vaultFavorites = res.vaultFavorites || {};
+      state.universalFavorites = res.universalFavorites || [];
       renderFavorites();
+      renderCached();
       refreshAllPosterLists();
+
+      const targetName =
+        scope === "universal"
+          ? "Universal ♥"
+          : (state.cookies.find((c) => c.id === cookieId)?.name || "Vault");
       showStatus(
-        res.added ? `Added "${item.title}" to Global Favorites.` : `Removed "${item.title}" from Favorites.`,
+        res.added
+          ? `Added "${item.title}" to ${targetName}.`
+          : `Removed "${item.title}" from ${targetName}.`,
         100,
         false,
         false
       );
+    }
+
+    function selectFavScope(scopeId) {
+      favScopeId = scopeId;
+      renderFavorites();
     }
 
     function setFavFilter(filterType) {
@@ -1636,11 +1746,60 @@
     }
 
     function renderFavorites() {
-      const allFavs = state.favorites || [];
-      document.getElementById("fav-count").textContent = allFavs.length;
+      const activeVaultCount = getVaultFavList(state.activeCookieId).length;
+      const univCount = (state.universalFavorites || []).length;
+      const badgeEl = document.getElementById("fav-count");
+      if (badgeEl) badgeEl.textContent = `${activeVaultCount}+${univCount}`;
+
+      applyFavoritesScopedTheme();
+
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      const activeGlobalCookie = getActiveCookie();
+      const globalDotColor = softenAccentColor(activeGlobalCookie.color || "#cfa655", isLight);
+
+      // Build local vault switcher chips + ♥ Universal chip inside Favorites
+      const switcherEl = document.getElementById("fav-vault-switcher");
+      if (switcherEl) {
+        const vaultChips = (state.cookies || []).map((c) => {
+          const isSel = favScopeId === c.id;
+          const dotColor = softenAccentColor(c.color || "#cfa655", isLight);
+          const count = getVaultFavList(c.id).length;
+          return `
+            <button class="chip ${isSel ? "selected" : ""}" onclick="selectFavScope('${escapeAttr(c.id)}')">
+              <span class="color-dot" style="background:${escapeAttr(dotColor)}; margin-right:6px; vertical-align:middle;"></span>
+              <span>${escapeHtml(c.name)} (${count})</span>
+            </button>
+          `;
+        }).join("");
+
+        const isUnivSel = favScopeId === "__universal__";
+        const univChip = `
+          <button class="chip ${isUnivSel ? "selected" : ""}" onclick="selectFavScope('__universal__')">
+            <span style="color:${isUnivSel ? "inherit" : escapeAttr(globalDotColor)}; margin-right:4px;">♥</span>
+            <span>Universal (${univCount})</span>
+          </button>
+        `;
+        switcherEl.innerHTML = vaultChips + univChip;
+      }
+
+      const headingEl = document.getElementById("fav-view-heading");
+      if (headingEl) {
+        if (favScopeId === "__universal__") {
+          headingEl.textContent = `♥ Universal Favorites (${activeGlobalCookie.name} Theme)`;
+        } else {
+          const viewedCookie = state.cookies.find((c) => c.id === favScopeId) || activeGlobalCookie;
+          headingEl.textContent = `⭐ ${viewedCookie.name} Vault Favorites`;
+        }
+      }
+
+      const sourceList =
+        favScopeId === "__universal__"
+          ? state.universalFavorites || []
+          : getVaultFavList(favScopeId);
+
       const query = (document.getElementById("fav-filter-input")?.value || "").trim().toLowerCase();
 
-      filteredFavItems = allFavs.filter((item) => {
+      filteredFavItems = sourceList.filter((item) => {
         if (favFilterType === "movie" && item.mediaType !== "movie") return false;
         if (favFilterType === "series" && item.mediaType !== "series") return false;
         if (favFilterType === "cached" && !getActiveCacheSummary(item.tmdbId, item.mediaType)) return false;
@@ -1651,7 +1810,10 @@
       const box = document.getElementById("favorites-grid");
       if (!box) return;
       if (!filteredFavItems.length) {
-        box.innerHTML = `<div style="color:var(--muted); grid-column:1/-1;">No favorites match this filter yet. Tap ☆ on any movie or show poster to save it here across all vaults.</div>`;
+        box.innerHTML =
+          favScopeId === "__universal__"
+            ? `<div style="color:var(--muted); grid-column:1/-1;">No Universal ♥ favorites yet. Tap ♡ on the top-left of any poster to save it across all vaults.</div>`
+            : `<div style="color:var(--muted); grid-column:1/-1;">No starred ☆ favorites in this vault yet. Tap ☆ on the top-right of any poster while this vault is active.</div>`;
         return;
       }
       renderPosterList("favorites-grid", filteredFavItems, "fav");
@@ -1748,13 +1910,22 @@
     function renderPosterList(containerId, items, source) {
       const container = document.getElementById(containerId);
       if (!container) return;
+
+      const vaultContextId =
+        source === "fav" && favScopeId !== "__universal__"
+          ? favScopeId
+          : state.activeCookieId;
+
       container.innerHTML = items.map((item, idx) => {
-        const fav = isFavorited(item.tmdbId, item.mediaType);
+        const starFav = isVaultFavorited(item.tmdbId, item.mediaType, vaultContextId);
+        const univFav = isUniversalFavorited(item.tmdbId, item.mediaType);
         const cacheInfo = getActiveCacheSummary(item.tmdbId, item.mediaType);
+
         return `
           <div class="poster-card" id="card-${source}-${idx}">
             <div class="poster-frame">
-              <button class="fav-star-btn ${fav ? "is-fav" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx})" title="${fav ? "Remove from Favorites" : "Save to Favorites"}">${fav ? "★" : "☆"}</button>
+              <button class="fav-heart-btn ${univFav ? "is-univ" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx}, 'universal')" title="${univFav ? "Remove from Universal Favorites" : "Save to Universal Favorites (All Vaults)"}">${univFav ? "♥" : "♡"}</button>
+              <button class="fav-star-btn ${starFav ? "is-fav" : ""}" onclick="toggleFavoriteFromSource(event, '${source}', ${idx}, 'vault')" title="${starFav ? "Remove from Vault Favorites" : "Save to Current Vault Favorites"}">${starFav ? "★" : "☆"}</button>
               ${cacheInfo ? `<div class="cached-badge-overlay mono">${item.mediaType === "series" ? `${cacheInfo.count} EP` : "CACHED"} · ${cacheInfo.minsLeft}m</div>` : ""}
               ${item.poster
                 ? `<img src="${item.poster}" alt="${escapeHtml(item.title)}" loading="lazy" />`
@@ -2176,7 +2347,8 @@
       const cachedIdSet = new Set(list.map((x) => x.streamId));
 
       box.innerHTML = list.map((item) => {
-        const fav = item.tmdbId ? isFavorited(item.tmdbId, item.type) : false;
+        const starFav = item.tmdbId ? isVaultFavorited(item.tmdbId, item.type) : false;
+        const univFav = item.tmdbId ? isUniversalFavorited(item.tmdbId, item.type) : false;
         const nextInfo = buildNextEpisodeInfo(item, cachedIdSet);
         const encodedNext = nextInfo ? encodeURIComponent(JSON.stringify(nextInfo)) : "";
 
@@ -2210,7 +2382,8 @@
                   )
                 : ""
               }
-              ${item.tmdbId ? `<button class="${fav ? "primary" : ""}" onclick="toggleFavoriteFromCached('${escapeAttr(item.tmdbId)}', '${escapeAttr(item.type)}', '${escapeAttr(item.label)}')">${fav ? "★ Fav" : "☆ Fav"}</button>` : ""}
+              ${item.tmdbId ? `<button class="${univFav ? "primary" : ""}" onclick="toggleFavoriteFromCached('${escapeAttr(item.tmdbId)}', '${escapeAttr(item.type)}', '${escapeAttr(item.label)}', 'universal')">${univFav ? "♥ Univ" : "♡ Univ"}</button>` : ""}
+              ${item.tmdbId ? `<button class="${starFav ? "primary" : ""}" onclick="toggleFavoriteFromCached('${escapeAttr(item.tmdbId)}', '${escapeAttr(item.type)}', '${escapeAttr(item.label)}', 'vault')">${starFav ? "★ Vault" : "☆ Vault"}</button>` : ""}
               <button class="danger" onclick="deleteCache('${escapeAttr(item.key)}')">Remove</button>
             </div>
           </div>
@@ -2218,7 +2391,6 @@
       }).join("");
     }
 
-    // --- Poll for Live Streaming-App Next-Episode Cache Requests ---
     async function pollRemoteTriggerStatus() {
       if (!getSessionPassword() || document.hidden) return;
       try {
@@ -2280,6 +2452,8 @@
     initSurfaceTheme();
     if (getSessionPassword()) {
       loadState().then(() => {
+        favScopeId = state.activeCookieId;
+        renderFavorites();
         checkCookieQuota(state.activeCookieId);
         loadTrending();
       });
