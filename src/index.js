@@ -96,10 +96,6 @@ async function listCachedForCookie(kv, cookieId) {
   return items;
 }
 
-/**
- * Exact FebBox /console/user_cards flow quota lookup:
- * reads data.flow.traffic_limit_mb, data.flow.traffic_usage_mb, and data.flow.is_vip.
- */
 async function inspectCookieQuota(rawCookie) {
   const rawClean = String(rawCookie || "").trim().replace(/^ui=/i, "");
   const decryptedUid = resolveUiToken(rawClean);
@@ -508,6 +504,7 @@ export default {
       });
     }
 
+    // --- Triggered when tapping "Cache Next Episode" inside Nuvio / Stremio ---
     if (path === "/api/trigger-next") {
       const statusMode = url.searchParams.get("status");
       if (statusMode === "cached") {
@@ -519,6 +516,7 @@ export default {
 
       const state = await getAppState(kv);
       const cookieId = url.searchParams.get("cookieId") || state.activeCookieId;
+      const cookieObj = state.cookies.find((c) => c.id === cookieId) || state.cookies[0];
       const streamId = url.searchParams.get("streamId");
       const season = Number(url.searchParams.get("season")) || null;
       const episode = Number(url.searchParams.get("episode")) || null;
@@ -526,16 +524,70 @@ export default {
       const ttlMinutes = Number(url.searchParams.get("ttl")) || 60;
 
       if (streamId) {
-        await performCacheFetch(kv, state, {
-          cookieId,
-          type: "series",
-          streamId,
-          tmdbId,
-          season,
-          episode,
-          ttlMinutes,
-          autoPick: true,
-        });
+        const tag =
+          season && episode
+            ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
+            : streamId;
+        const jobId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+        // Broadcast active streaming-app request status to open web app tabs
+        await kv.put(
+          "remote:status",
+          JSON.stringify({
+            jobId,
+            active: true,
+            cookieId,
+            cookieName: cookieObj?.name || cookieId,
+            tag,
+            streamId,
+            startedAt: Date.now(),
+          }),
+          { expirationTtl: 180 }
+        );
+
+        try {
+          const result = await performCacheFetch(kv, state, {
+            cookieId,
+            type: "series",
+            streamId,
+            tmdbId,
+            season,
+            episode,
+            ttlMinutes,
+            autoPick: true,
+          });
+
+          await kv.put(
+            "remote:status",
+            JSON.stringify({
+              jobId,
+              active: false,
+              done: true,
+              saved: Boolean(result?.saved),
+              count: result?.count || 0,
+              cookieId,
+              cookieName: cookieObj?.name || cookieId,
+              tag: result?.record?.label || tag,
+              finishedAt: Date.now(),
+            }),
+            { expirationTtl: 120 }
+          );
+        } catch {
+          await kv.put(
+            "remote:status",
+            JSON.stringify({
+              jobId,
+              active: false,
+              done: true,
+              saved: false,
+              cookieId,
+              cookieName: cookieObj?.name || cookieId,
+              tag,
+              finishedAt: Date.now(),
+            }),
+            { expirationTtl: 120 }
+          );
+        }
       }
 
       return new Response("Next episode queued to cache.", {
@@ -544,6 +596,7 @@ export default {
       });
     }
 
+    // --- Vault Locker Password Gate for All Dashboard /api/* Endpoints ---
     if (path === "/api/unlock" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const expected = String(env.VAULT_PASSWORD || "").trim();
@@ -558,6 +611,12 @@ export default {
       if (!isVaultAuthorized(request, env)) {
         return jsonResponse({ error: "Vault locked", locked: true }, 401);
       }
+    }
+
+    // Live polling endpoint for streaming-app triggered cache jobs
+    if (path === "/api/remote-status" && request.method === "GET") {
+      const status = await kv.get("remote:status", { type: "json" });
+      return jsonResponse({ status: status || null });
     }
 
     if (path === "/api/state" && request.method === "GET") {
@@ -578,6 +637,24 @@ export default {
       }
       const cached = await listCachedForCookie(kv, state.activeCookieId);
       return jsonResponse({ ok: true, ...state, cached });
+    }
+
+    // Rename & recolor a cookie vault without touching its uiCookie token
+    if (path === "/api/cookies/meta" && request.method === "PATCH") {
+      const body = await request.json();
+      const { cookieId, name, color } = body;
+      const state = await getAppState(kv);
+      const target = state.cookies.find((c) => c.id === cookieId);
+      if (!target) {
+        return jsonResponse({ error: "Cookie vault not found." }, 404);
+      }
+      const cleanName = String(name || "").trim();
+      if (cleanName) target.name = cleanName;
+      if (color && /^#[0-9a-fA-F]{6}$/.test(String(color).trim())) {
+        target.color = String(color).trim();
+      }
+      await saveAppState(kv, state);
+      return jsonResponse({ ok: true, cookies: state.cookies, activeCookieId: state.activeCookieId });
     }
 
     if (path === "/api/cookies/active" && request.method === "POST") {
